@@ -1,8 +1,8 @@
 <div align="center">
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/dsh-fast-hero-zh-dark.webp">
-  <img src="docs/assets/dsh-fast-hero-zh-light.webp" width="100%" alt="dsh-fast：一条 /fast 读完会话加载、溢出命中、压缩次数、上下文预算与 LLM 缓存命中率（真实字段，示例数值）">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/PerryLink/dsh-fast/main/docs/assets/dsh-fast-hero-zh-dark.webp">
+  <img src="https://raw.githubusercontent.com/PerryLink/dsh-fast/main/docs/assets/dsh-fast-hero-zh-light.webp" width="100%" alt="dsh-fast：一条 /fast 读完会话加载、溢出命中、压缩次数、上下文预算与 LLM 缓存命中率（真实字段，示例数值）">
 </picture>
 
 # dsh-fast
@@ -40,15 +40,15 @@ dsh plugin --profile <name> add dsh-fast
 
 ## 它是什么
 
-![dsh-fast 真实终端运行](docs/assets/dsh-fast-demo.gif)
+![dsh-fast 真实终端运行](https://raw.githubusercontent.com/PerryLink/dsh-fast/main/docs/assets/dsh-fast-demo.gif)
 
 *本仓库一次真实运行的动图回放。*
 
 , `dsh-fast` 是给 DeepSeek Harness 会话做的一次体检：一条 `/fast` 就能看到这次会话的加载耗时、有多少工具结果被 spill、compaction 触发了几次、上下文预算被系统提示词 / 工具 schema / 对话历史各吃掉多少，以及 LLM 缓存命中率。它严格只读：监听 `session/created`、`session/event`、`session/disposed`，每个事件做 O(1) 折叠，快照在定时器上采样，绝不进入模型请求或工具结果的任何 waterfall。度量写入 `dsh_fast` 存储域（每会话一段有界历史），不写会话日志；报告里的会话标识与可选工作目录在展示前已脱敏。
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/dsh-fast-flow-v5-dark.svg">
-  <img src="docs/assets/dsh-fast-flow-v5-light.svg" width="100%" alt="dsh-fast 管线：事件通道在 append 路径做 O(1) 折叠；采样通道每 60 秒读 tokenMeter / systemPrompt / sessionQuery；两路汇流成 load·spill·compaction·context·cache 五段快照，再由定时器写入 dsh_fast 存储域、按需装配成 /fast 文本与 fast_report JSON；/fast --history 从域里读回">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/PerryLink/dsh-fast/main/docs/assets/dsh-fast-flow-v5-dark.svg">
+  <img src="https://raw.githubusercontent.com/PerryLink/dsh-fast/main/docs/assets/dsh-fast-flow-v5-light.svg" width="100%" alt="dsh-fast 管线：事件通道在 append 路径做 O(1) 折叠；采样通道每 60 秒读 tokenMeter / systemPrompt / sessionQuery；两路汇流成 load·spill·compaction·context·cache 五段快照，再由定时器写入 dsh_fast 存储域、按需装配成 /fast 文本与 fast_report JSON；/fast --history 从域里读回">
 </picture>
 
 ## 三步上手

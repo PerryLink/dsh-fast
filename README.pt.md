@@ -1,8 +1,8 @@
 <div align="center">
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/dsh-fast-hero-en-dark.webp">
-  <img src="docs/assets/dsh-fast-hero-en-light.webp" width="100%" alt="dsh-fast: um único /fast mostra a carga da sessão, os spill hits, as compactações, a divisão do orçamento de contexto e o acerto do cache LLM (campos reais, valores de exemplo)">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/PerryLink/dsh-fast/main/docs/assets/dsh-fast-hero-en-dark.webp">
+  <img src="https://raw.githubusercontent.com/PerryLink/dsh-fast/main/docs/assets/dsh-fast-hero-en-light.webp" width="100%" alt="dsh-fast: um único /fast mostra a carga da sessão, os spill hits, as compactações, a divisão do orçamento de contexto e o acerto do cache LLM (campos reais, valores de exemplo)">
 </picture>
 
 # dsh-fast
@@ -41,11 +41,11 @@ dsh plugin --profile <name> add dsh-fast
 , `dsh-fast` é um check-up de uma sessão do DeepSeek Harness: um único `/fast` mostra o tempo de carga da sessão, quantos resultados de ferramenta foram derramados (spill), quantas compactações dispararam, como o orçamento de contexto se divide entre system prompt / schema de ferramentas / histórico da conversa e a taxa de acertos do cache LLM. É estritamente somente leitura: escuta `session/created`, `session/event` e `session/disposed`, dobra cada evento em O(1), amostra snapshots em um timer e nunca entra no waterfall da requisição do modelo nem dos resultados de ferramentas. As métricas são gravadas no domínio de armazenamento `dsh_fast` (um histórico limitado por sessão), não no log da sessão; a identidade do relatório e o diretório de trabalho opcional são saneados antes de exibir.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/dsh-fast-flow-v5-dark.svg">
-  <img src="docs/assets/dsh-fast-flow-v5-light.svg" width="100%" alt="Fluxo do dsh-fast: o canal de eventos dobra contadores na rota de append; o canal de amostragem lê tokenMeter, systemPrompt e sessionQuery a cada 60 s; ambos convergem em um snapshot de cinco seções que o timer grava no domínio dsh_fast e que o relatório sob demanda transforma em texto de /fast e JSON de fast_report; /fast --history lê o domínio de volta">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/PerryLink/dsh-fast/main/docs/assets/dsh-fast-flow-v5-dark.svg">
+  <img src="https://raw.githubusercontent.com/PerryLink/dsh-fast/main/docs/assets/dsh-fast-flow-v5-light.svg" width="100%" alt="Fluxo do dsh-fast: o canal de eventos dobra contadores na rota de append; o canal de amostragem lê tokenMeter, systemPrompt e sessionQuery a cada 60 s; ambos convergem em um snapshot de cinco seções que o timer grava no domínio dsh_fast e que o relatório sob demanda transforma em texto de /fast e JSON de fast_report; /fast --history lê o domínio de volta">
 </picture>
 
-![dsh-fast: execução real de terminal](docs/assets/dsh-fast-demo.gif)
+![dsh-fast: execução real de terminal](https://raw.githubusercontent.com/PerryLink/dsh-fast/main/docs/assets/dsh-fast-demo.gif)
 
 *Repetição animada de uma execução real registrada neste repositório.*
 

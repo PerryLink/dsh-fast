@@ -1,8 +1,8 @@
 <div align="center">
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/dsh-fast-hero-en-dark.webp">
-  <img src="docs/assets/dsh-fast-hero-en-light.webp" width="100%" alt="dsh-fast: one /fast report reads the session load, spill hits, compaction, the context budget split and the LLM cache hit rate (real fields, example values)">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/PerryLink/dsh-fast/main/docs/assets/dsh-fast-hero-en-dark.webp">
+  <img src="https://raw.githubusercontent.com/PerryLink/dsh-fast/main/docs/assets/dsh-fast-hero-en-light.webp" width="100%" alt="dsh-fast: one /fast report reads the session load, spill hits, compaction, the context budget split and the LLM cache hit rate (real fields, example values)">
 </picture>
 
 # dsh-fast
@@ -43,8 +43,8 @@ dsh plugin --profile <name> add dsh-fast
 , `dsh-fast` is a health check for a DeepSeek Harness session: one `/fast` shows the session-load time, how many tool results were spilled, how many compactions fired, how the context budget is split across system prompt / tool schema / conversation history, and the LLM cache hit rate. It is strictly read-only: it listens on `session/created`, `session/event`, and `session/disposed`, folds every event in O(1), samples snapshots on a timer, and never enters any model-request or tool-result waterfall. Metrics are written to the `dsh_fast` storage domain (one bounded history per session), not to the session log; the report identity and the optional working directory are sanitized before display.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/dsh-fast-flow-v5-dark.svg">
-  <img src="docs/assets/dsh-fast-flow-v5-light.svg" width="100%" alt="dsh-fast pipeline: the event channel folds counters on the append path (O(1) per event); the sampling channel reads tokenMeter, systemPrompt and sessionQuery every 60 s; both merge into one five-section snapshot, which the timer persists to the dsh_fast domain and the on-demand build turns into /fast text and fast_report JSON; /fast --history reads the domain back">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/PerryLink/dsh-fast/main/docs/assets/dsh-fast-flow-v5-dark.svg">
+  <img src="https://raw.githubusercontent.com/PerryLink/dsh-fast/main/docs/assets/dsh-fast-flow-v5-light.svg" width="100%" alt="dsh-fast pipeline: the event channel folds counters on the append path (O(1) per event); the sampling channel reads tokenMeter, systemPrompt and sessionQuery every 60 s; both merge into one five-section snapshot, which the timer persists to the dsh_fast domain and the on-demand build turns into /fast text and fast_report JSON; /fast --history reads the domain back">
 </picture>
 
 ## Three-step setup
@@ -115,7 +115,7 @@ Every PerryLink plugin can be browsed in the built-in DSH Desktop market: **Mark
 
 ### Examples
 
-![dsh-fast: real terminal run](docs/assets/dsh-fast-demo.gif)
+![dsh-fast: real terminal run](https://raw.githubusercontent.com/PerryLink/dsh-fast/main/docs/assets/dsh-fast-demo.gif)
 
 *Animated replay of a real run recorded in this repository.*
 

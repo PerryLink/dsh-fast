@@ -1,8 +1,8 @@
 <div align="center">
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/dsh-fast-hero-en-dark.webp">
-  <img src="docs/assets/dsh-fast-hero-en-light.webp" width="100%" alt="dsh-fast: un solo /fast muestra la carga de la sesión, los spill hits, las compactaciones, el reparto del presupuesto de contexto y el acierto de la caché LLM (campos reales, valores de ejemplo)">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/PerryLink/dsh-fast/main/docs/assets/dsh-fast-hero-en-dark.webp">
+  <img src="https://raw.githubusercontent.com/PerryLink/dsh-fast/main/docs/assets/dsh-fast-hero-en-light.webp" width="100%" alt="dsh-fast: un solo /fast muestra la carga de la sesión, los spill hits, las compactaciones, el reparto del presupuesto de contexto y el acierto de la caché LLM (campos reales, valores de ejemplo)">
 </picture>
 
 # dsh-fast
@@ -41,11 +41,11 @@ dsh plugin --profile <name> add dsh-fast
 , `dsh-fast` es un chequeo de salud de una sesión de DeepSeek Harness: un solo `/fast` muestra el tiempo de carga de la sesión, cuántos resultados de herramienta se derramaron (spill), cuántas compactaciones se dispararon, cómo se reparte el presupuesto de contexto entre system prompt / schema de herramientas / historial de conversación, y la tasa de aciertos de la caché LLM. Es estrictamente de solo lectura: escucha `session/created`, `session/event` y `session/disposed`, pliega cada evento en O(1), muestrea instantáneas en un temporizador y nunca entra en el waterfall de la petición del modelo ni de los resultados de herramientas. Las métricas se escriben en el dominio de almacenamiento `dsh_fast` (una historia acotada por sesión), no en el log de sesión; la identidad del informe y el directorio de trabajo opcional se sanean antes de mostrarse.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/dsh-fast-flow-v5-dark.svg">
-  <img src="docs/assets/dsh-fast-flow-v5-light.svg" width="100%" alt="Flujo de dsh-fast: el canal de eventos pliega contadores en la ruta de append; el canal de muestreo lee tokenMeter, systemPrompt y sessionQuery cada 60 s; ambos confluyen en una instantánea de cinco secciones que el temporizador guarda en el dominio dsh_fast y que el informe bajo demanda convierte en texto de /fast y JSON de fast_report; /fast --history vuelve a leer el dominio">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/PerryLink/dsh-fast/main/docs/assets/dsh-fast-flow-v5-dark.svg">
+  <img src="https://raw.githubusercontent.com/PerryLink/dsh-fast/main/docs/assets/dsh-fast-flow-v5-light.svg" width="100%" alt="Flujo de dsh-fast: el canal de eventos pliega contadores en la ruta de append; el canal de muestreo lee tokenMeter, systemPrompt y sessionQuery cada 60 s; ambos confluyen en una instantánea de cinco secciones que el temporizador guarda en el dominio dsh_fast y que el informe bajo demanda convierte en texto de /fast y JSON de fast_report; /fast --history vuelve a leer el dominio">
 </picture>
 
-![dsh-fast: ejecución real de terminal](docs/assets/dsh-fast-demo.gif)
+![dsh-fast: ejecución real de terminal](https://raw.githubusercontent.com/PerryLink/dsh-fast/main/docs/assets/dsh-fast-demo.gif)
 
 *Repetición animada de una ejecución real registrada en este repositorio.*
 

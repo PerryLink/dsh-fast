@@ -1,8 +1,8 @@
 <div align="center">
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/dsh-fast-hero-en-dark.webp">
-  <img src="docs/assets/dsh-fast-hero-en-light.webp" width="100%" alt="dsh-fast: एक ही /fast रिपोर्ट सत्र लोड, spill हिट, compaction, संदर्भ बजट का बँटवारा और LLM कैश हिट दर दिखाती है (वास्तविक फ़ील्ड, उदाहरण मान)">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/PerryLink/dsh-fast/main/docs/assets/dsh-fast-hero-en-dark.webp">
+  <img src="https://raw.githubusercontent.com/PerryLink/dsh-fast/main/docs/assets/dsh-fast-hero-en-light.webp" width="100%" alt="dsh-fast: एक ही /fast रिपोर्ट सत्र लोड, spill हिट, compaction, संदर्भ बजट का बँटवारा और LLM कैश हिट दर दिखाती है (वास्तविक फ़ील्ड, उदाहरण मान)">
 </picture>
 
 # dsh-fast
@@ -41,11 +41,11 @@ dsh plugin --profile <name> add dsh-fast
 , `dsh-fast` एक DeepSeek Harness सत्र का स्वास्थ्य-परीक्षण है: एक `/fast` से सत्र लोड समय, कितने टूल परिणाम spill हुए, कितने compaction चले, संदर्भ बजट system prompt / टूल schema / बातचीत इतिहास में कैसे बँटा है, और LLM कैश हिट दर दिखती है। यह पूर्णतः केवल-पठन है: `session/created`, `session/event` और `session/disposed` सुनता है, हर घटना को O(1) में fold करता है, स्नैपशॉट टाइमर पर लेता है, और मॉडल अनुरोध या टूल परिणाम के किसी waterfall में कभी नहीं घुसता। मेट्रिक्स `dsh_fast` स्टोरेज डोमेन (प्रति सत्र एक सीमित इतिहास) में जाते हैं, सत्र लॉग में नहीं; रिपोर्ट की पहचान और वैकल्पिक कार्य निर्देशिका दिखाने से पहले सैनिटाइज़ की जाती हैं।
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/dsh-fast-flow-v5-dark.svg">
-  <img src="docs/assets/dsh-fast-flow-v5-light.svg" width="100%" alt="dsh-fast पाइपलाइन: इवेंट चैनल append पथ पर काउंटर fold करता है; सैंपलिंग चैनल हर 60 सेकंड में tokenMeter, systemPrompt और sessionQuery पढ़ता है; दोनों पाँच खंडों वाले एक स्नैपशॉट में मिलते हैं, जिसे टाइमर dsh_fast डोमेन में लिखता है और माँग पर रिपोर्ट /fast टेक्स्ट तथा fast_report JSON बनाती है; /fast --history डोमेन से वापस पढ़ता है">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/PerryLink/dsh-fast/main/docs/assets/dsh-fast-flow-v5-dark.svg">
+  <img src="https://raw.githubusercontent.com/PerryLink/dsh-fast/main/docs/assets/dsh-fast-flow-v5-light.svg" width="100%" alt="dsh-fast पाइपलाइन: इवेंट चैनल append पथ पर काउंटर fold करता है; सैंपलिंग चैनल हर 60 सेकंड में tokenMeter, systemPrompt और sessionQuery पढ़ता है; दोनों पाँच खंडों वाले एक स्नैपशॉट में मिलते हैं, जिसे टाइमर dsh_fast डोमेन में लिखता है और माँग पर रिपोर्ट /fast टेक्स्ट तथा fast_report JSON बनाती है; /fast --history डोमेन से वापस पढ़ता है">
 </picture>
 
-![dsh-fast का असली टर्मिनल रन](docs/assets/dsh-fast-demo.gif)
+![dsh-fast का असली टर्मिनल रन](https://raw.githubusercontent.com/PerryLink/dsh-fast/main/docs/assets/dsh-fast-demo.gif)
 
 *इस रिपॉज़िटरी में दर्ज असली रन का एनिमेटेड रीप्ले।*
 
