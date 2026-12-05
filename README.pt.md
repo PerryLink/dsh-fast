@@ -11,7 +11,7 @@
 
 Diagnóstico de desempenho somente leitura para DeepSeek Harness: observa o fluxo de eventos da sessão, nunca o caminho quente do modelo, e detalha carga da sessão, spill, compactação, injeção de contexto e custo do cache LLM.
 
-Última verificação: DeepSeek Harness `dsh-v0.2.3-alpha.1` (2026-11-22).
+Última verificação: DeepSeek Harness `dsh-v0.2.3-alpha.4` (2026-12-05).
 
 [Instalar](#instalação-em-três-passos) · [Configuração](#configuração) · [FAQ](#faq) · [简体中文](README.md) · [English](README.en.md) · [Español](README.es.md) · [Português](README.pt.md) · [हिन्दी](README.hi.md)
 
