@@ -8,7 +8,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { SessionId } from '@deepseek-ai/dsh-session'
 import type { Agent } from '@deepseek-ai/dsh-agent'
-import { mountBase, unmountBase, type BaseHarness } from './harness.ts'
+import { createLiveSession, mountBase, unmountBase, type BaseHarness } from './harness.ts'
 
 const fibers: Array<{ dispose(): Promise<void> }> = []
 const bases: BaseHarness[] = []
@@ -72,7 +72,7 @@ describe('degradation invariants', () => {
     bases.push(base)
     await mountPlugin(base)
     // The collector only tracks sessions created while the plugin is mounted.
-    const live = base.ctx.sessions.create(SessionId('index-degradation-live'))
+    const live = createLiveSession(base.ctx, SessionId('index-degradation-live'))
     const agent = { session: live, status: 'idle', options: {}, reserveTurnAdmission: () => () => undefined } as unknown as Agent
     const execution = await base.ctx.commands.execute(agent, '/fast', [], new AbortController().signal)
     expect(execution?.result.kind).toBe('success')

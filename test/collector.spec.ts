@@ -1,5 +1,5 @@
 /**
- * The session/event collector over a REAL `Session` from the 0.1.7-rc.2
+ * The session/event collector over a REAL `Session` from the 0.2.3-alpha.4
  * peers: load tracking, cache folding, compaction counting/trigger, spill
  * detection, system-prompt accounting, and snapshot assembly. Only the optional
  * token meter is supplied as a scripted function; every session and event is real.
@@ -9,7 +9,7 @@
  */
 
 import { createAssistantMessage, createSystemMessage, createToolResultMessage, createUserMessage } from '@deepseek-ai/dsh-llm/message'
-import { Session, SessionId, type SessionEvent, type ToolResultMessage } from '@deepseek-ai/dsh-session'
+import { SessionId, type Session, type SessionEvent, type ToolResultMessage } from '@deepseek-ai/dsh-session'
 import { describe, expect, it } from 'vitest'
 import { CallId } from './call-id.ts'
 import {
@@ -22,7 +22,7 @@ import {
   surfaceEventsOf,
 } from '../src/collector.ts'
 import { resolveConfig } from '../src/config.ts'
-import { appendAny } from './harness.ts'
+import { appendAny, createDetachedSession } from './harness.ts'
 
 /** Append one real event and feed it to the collector. */
 function feed(
@@ -81,7 +81,7 @@ function happyPath(collector: FastCollector, session: Session): void {
 
 describe('collector load, spill, and cache', () => {
   it('tracks load, detects a spilled result, and folds cache usage', () => {
-    const session = Session.create(SessionId('collector-happy'))
+    const session = createDetachedSession(SessionId('collector-happy'))
     const collector = new FastCollector(resolveConfig({}))
     collector.handleSessionCreated(session)
     happyPath(collector, session)
@@ -111,7 +111,7 @@ describe('collector system-prompt accounting (A2 surface-read migration)', () =>
     // `sessionQuery.readSurface` events the plugin passes in, and the
     // collector's own synchronous fallback — must agree on every metric for
     // one and the same log.
-    const session = Session.create(SessionId('collector-surface-parity'))
+    const session = createDetachedSession(SessionId('collector-surface-parity'))
     const collector = new FastCollector(resolveConfig({}))
     collector.handleSessionCreated(session)
     happyPath(collector, session)
@@ -132,7 +132,7 @@ describe('collector system-prompt accounting (A2 surface-read migration)', () =>
 
   it('takes the supplied surface over the session fallback when they differ', () => {
     // Proves the new parameter is really consumed rather than silently ignored.
-    const session = Session.create(SessionId('collector-surface-precedence'))
+    const session = createDetachedSession(SessionId('collector-surface-precedence'))
     const collector = new FastCollector(resolveConfig({}))
     collector.handleSessionCreated(session)
     happyPath(collector, session)
@@ -154,7 +154,7 @@ describe('collector system-prompt accounting (A2 surface-read migration)', () =>
 
 describe('collector system-prompt accounting', () => {
   it('leaves the meter surface untouched when no system node exists', () => {
-    const session = Session.create(SessionId('collector-no-system'))
+    const session = createDetachedSession(SessionId('collector-no-system'))
     const collector = new FastCollector(resolveConfig({}))
     collector.handleSessionCreated(session)
     feed(collector, session, 'turn/start', { turn: 1 })
@@ -170,7 +170,7 @@ describe('collector system-prompt accounting', () => {
   })
 
   it('ignores a dormant empty system node and prices the last non-empty one', () => {
-    const session = Session.create(SessionId('collector-dormant-system'))
+    const session = createDetachedSession(SessionId('collector-dormant-system'))
     const collector = new FastCollector(resolveConfig({}))
     collector.handleSessionCreated(session)
     feed(collector, session, 'turn/start', { turn: 1 })
@@ -229,7 +229,7 @@ describe('collector system-prompt accounting', () => {
   })
 
   it('falls back to the legacy header.system string when no system node exists', () => {
-    const session = Session.create(SessionId('collector-legacy-system'))
+    const session = createDetachedSession(SessionId('collector-legacy-system'))
     const collector = new FastCollector(resolveConfig({}))
     collector.handleSessionCreated(session)
     // A 0.1.2/0.1.3 host still carries the prompt in the request envelope; feed
@@ -250,7 +250,7 @@ describe('collector system-prompt accounting', () => {
 
 describe('collector compaction', () => {
   it('counts compactions and attributes manual vs automatic trigger', () => {
-    const session = Session.create(SessionId('collector-compaction'))
+    const session = createDetachedSession(SessionId('collector-compaction'))
     const collector = new FastCollector(resolveConfig({}))
     collector.handleSessionCreated(session)
 
@@ -274,7 +274,7 @@ describe('collector load record', () => {
       { type: 'turn/start', seq: 0, time: 1_000, data: { turn: 1 } },
       { type: 'turn/end', seq: 1, time: 2_000, data: { turn: 1, reason: { kind: 'completed' } } },
     ]
-    const session = Session.create(SessionId('collector-restore'), seed as never)
+    const session = createDetachedSession(SessionId('collector-restore'), seed as never)
     const collector = new FastCollector(resolveConfig({}))
     collector.handleSessionCreated(session)
 
@@ -291,7 +291,7 @@ describe('collector load record', () => {
   })
 
   it('drops a disposed session and marks/clears the dirty flag', () => {
-    const session = Session.create(SessionId('collector-dirty'))
+    const session = createDetachedSession(SessionId('collector-dirty'))
     const collector = new FastCollector(resolveConfig({}))
     collector.handleSessionCreated(session)
     expect(collector.isDirty(session)).toBe(true)

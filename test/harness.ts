@@ -4,7 +4,12 @@
  * dsh-storage-domain facility) rooted in a per-mount temp directory, the REAL
  * commands and tools registries (SystemPrompt/ToolRuntime/CommandRuntime), the
  * REAL `SessionProjection` registry, and the REAL `TokenMeter` from the
- * 0.1.7-rc.2 peers. Nothing here is a hand-written mock of a service.
+ * 0.2.3-alpha.4 peers. Nothing here is a hand-written mock of a service.
+ *
+ * On 0.2.3-alpha.4 `ctx.sessions.create` and `Session.create` are gone; the
+ * helpers below build the same synchronous fixture objects from
+ * `ArraySessionData` + `checkSessionLog` + `buildSessionHeader` and publish
+ * live Sessions through `ctx.sessions.prepare` + `enter` + `announce`.
  * @module dsh-fast/test/harness
  */
 
@@ -12,12 +17,24 @@ import { Context } from '@deepseek-ai/cordis'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
-import SessionStore, { SessionId, type Session } from '@deepseek-ai/dsh-session'
+import SessionStore, { Session as DetachedSession } from '@deepseek-ai/dsh-session-store'
+import { ArraySessionData } from '@deepseek-ai/dsh-session-data'
+import {
+  buildSessionHeader,
+  checkSessionLog,
+  SessionId,
+  type Session,
+  type SessionEvent,
+  type SessionHeader,
+  type SessionHeaderMeta,
+  type SessionLogOffset,
+} from '@deepseek-ai/dsh-session'
 import Storage from '@deepseek-ai/dsh-storage'
 import { apply as jsonApply, Config as jsonConfig } from '@deepseek-ai/dsh-storage-json'
 import { apply as domainApply, Config as domainConfig } from '@deepseek-ai/dsh-storage-domain'
 import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
 import ToolRuntime from '@deepseek-ai/dsh-tools'
+import * as NativeToolRegistry from '@deepseek-ai/dsh-tool-registry-native'
 import CommandRuntime from '@deepseek-ai/dsh-commands'
 import SessionProjection from '@deepseek-ai/dsh-session-projection'
 import TokenMeter from '@deepseek-ai/dsh-token-meter'
@@ -33,6 +50,50 @@ export interface BaseHarness {
   readonly agent: Agent
   /** The storage backend root (owned by the caller; delete on teardown). */
   readonly root: string
+}
+
+/** Options for {@link createLiveSession}. */
+export interface LiveSessionOptions {
+  /** Complete header; overrides `meta` when supplied. */
+  readonly header?: SessionHeader
+  /** Header metadata used to build the header when `header` is omitted. */
+  readonly meta?: SessionHeaderMeta
+  /** Seed events for a restored/forked-looking live session. */
+  readonly seed?: readonly SessionEvent[]
+  /** Exact inherited prefix length for a seeded header. */
+  readonly inheritedEventCount?: SessionLogOffset
+}
+
+/**
+ * Publish a live Session on the alpha.4 API: build the data synchronously and
+ * hand it to `ctx.sessions.prepare`, then enter/announce it inside one effect
+ * (the removed `ctx.sessions.create` replacement).
+ * @param ctx - context that owns the session effect.
+ * @param id - explicit session id (the new API mints none).
+ * @param options - header/seed overrides.
+ * @returns the entered and announced Session.
+ */
+export function createLiveSession(ctx: Context, id: SessionId, options: LiveSessionOptions = {}): Session {
+  const header = options.header ?? buildSessionHeader(id, options.meta)
+  const data = new ArraySessionData(checkSessionLog(id, header, options.seed, options.inheritedEventCount, 'snapshot'))
+  const session = ctx.sessions.prepare(data, { mode: 'create' })
+  ctx.effect(function* () {
+    yield ctx.sessions.enter(session)
+    ctx.sessions.announce(session)
+  }, 'test: createLiveSession')
+  return session
+}
+
+/**
+ * Construct a detached (store-less) Session, replacing the removed
+ * `Session.create` static factory used by the collector unit tests.
+ * @param id - explicit session id.
+ * @param seed - optional replay events, contiguous from seq 0.
+ * @returns the detached Session.
+ */
+export function createDetachedSession(id: SessionId, seed?: readonly SessionEvent[]): Session {
+  const data = new ArraySessionData(checkSessionLog(id, buildSessionHeader(id), seed, undefined, 'snapshot'))
+  return DetachedSession.fromData(data, { mode: 'create' })
 }
 
 /**
@@ -52,18 +113,21 @@ export async function mountBase(
 ): Promise<BaseHarness> {
   const ctx = new Context()
   await ctx.plugin(SessionStore)
-  const session = ctx.sessions.create(SessionId(sessionId))
+  const session = createLiveSession(ctx, SessionId(sessionId))
   await ctx.plugin(Storage)
   const root = await mkdtemp(path.join(tmpdir(), 'fast-test-'))
   await ctx.plugin({ apply: jsonApply, Config: jsonConfig, inject: ['storage'] }, { root })
   await ctx.plugin({ apply: domainApply, Config: domainConfig, inject: ['storage'] }, { backend: 'json' })
+  // SystemPrompt injects `sessionProjections` on 0.2.3-alpha.4, so the registry
+  // must be mounted before it; TokenMeter uses the same registry.
+  await ctx.plugin(SessionProjection)
   if (options.withSystemPrompt !== false) await ctx.plugin(SystemPrompt, { personaPrefix: '' })
   await ctx.plugin(ToolRuntime)
+  // ToolRuntime resolves every lookup against a root registry on 0.2.3-alpha.4;
+  // the native root keeps `ctx.tools.get()`/`getAll()` dispatchable in tests.
+  await ctx.plugin(NativeToolRegistry)
   await ctx.plugin(CommandRuntime)
   if (options.withTokenMeter !== false) {
-    // TokenMeter injects `sessionProjections` on 0.1.5-alpha.1: without the
-    // registry it silently stays unmounted and the meter branch loses coverage.
-    await ctx.plugin(SessionProjection)
     await ctx.plugin(TokenMeter)
     if (ctx.get('tokenMeter') === undefined) {
       throw new Error('harness: TokenMeter did not mount (sessionProjections registry missing)')

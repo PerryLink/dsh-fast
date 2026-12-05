@@ -15,7 +15,8 @@
 import { Context } from '@deepseek-ai/cordis'
 import Include from '@deepseek-ai/cordis-plugin-include'
 import Loader from '@deepseek-ai/cordis-plugin-loader'
-import { SessionId } from '@deepseek-ai/dsh-session'
+import { ArraySessionData } from '@deepseek-ai/dsh-session-data'
+import { buildSessionHeader, checkSessionLog, SessionId } from '@deepseek-ai/dsh-session'
 import { createRequire } from 'node:module'
 import { dirname, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -30,6 +31,19 @@ const configPath = resolve(configArgument)
 // Resolve bare package rows from this repository's dependency tree so the
 // composition works with config files written anywhere (e.g. a temp dir).
 const configRequire = createRequire(resolve(import.meta.dirname, '../package.json'))
+
+// 0.2.3-alpha.4 removed `ctx.sessions.create`: build array-backed data and
+// publish it through prepare/enter/announce inside one effect. Synchronous and
+// store-owned, which is what the composition needs for /fast.
+function createLiveSession(context, id) {
+  const data = new ArraySessionData(checkSessionLog(id, buildSessionHeader(id), undefined, undefined, 'snapshot'))
+  const session = context.sessions.prepare(data, { mode: 'create' })
+  context.effect(function* () {
+    yield context.sessions.enter(session)
+    context.sessions.announce(session)
+  }, 'test: createLiveSession')
+  return session
+}
 
 const ctx = new Context()
 try {
@@ -50,13 +64,17 @@ try {
     config: { path: pathToFileURL(configPath).href },
   })
   await ctx.loader.await()
+  // cordis 4.1.0 no longer rejects loader.await() when a row fails to apply:
+  // the error settles on that row's fiber. Await every row fiber so an invalid
+  // config still fails loud here (the invalid-config cases assert a non-zero exit).
+  for (const entry of ctx.loader.entries()) await entry.fiber
 
   // Authoritative registries carry the plugin's contributions.
-  const schemas = ctx.tools.schemas()
+  const schemas = ctx.tools.getAll()
   if (!schemas.some(schema => schema.name === 'fast_report')) {
     throw new Error('Loader composition: fast_report tool is missing from the tools registry')
   }
-  const session = ctx.sessions.create(SessionId('dsh-fast-loader-runner'))
+  const session = createLiveSession(ctx, SessionId('dsh-fast-loader-runner'))
   const agent = /** @type {any} */ ({
     id: session.id,
     options: { provider: 'deepseek', model: 'demo-model' },
