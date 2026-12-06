@@ -7,7 +7,7 @@ onlyBuiltDependencies:
 # The `@deepseek-ai/*` family may sit inside the registry's
 # minimum-release-age window; exclude the whole scope so installs resolve.
 minimumReleaseAgeExclude:
-  - '@deepseek-ai/* || 0.2.3-alpha.4'
+  - '@deepseek-ai/*'
 allowBuilds:
   esbuild: true
 verifyDepsBeforeRun: false
