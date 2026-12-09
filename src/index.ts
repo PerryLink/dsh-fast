@@ -257,7 +257,7 @@ function renderHistoryText(history: { samples: readonly { at: number; snapshot: 
   // /fast slash command above registers on ctx.commands).
   const fastReportTool = defineTool({
     name: 'fast_report',
-    description: 'Return the current dsh-fast performance report for the active session: session load timing, spill hits, compaction count and trigger, context-injection volume (AGENTS.md/skills/tool-schema token share), LLM cache hit rate, and optimization suggestions.',
+    description: 'Return the current dsh-fast performance report for the active session: session load timing, spill hits, compaction count and trigger, context-injection volume (system-prompt/tool-schema token share; AGENTS.md and skills are marked not separable on hosts that deliver them outside systemPrompt sections), LLM cache hit rate, and optimization suggestions.',
     parameters: {},
     output: {
       schema: {
@@ -314,6 +314,7 @@ function renderHistoryText(history: { samples: readonly { at: number; snapshot: 
                   skills: { type: 'object', properties: { tokens: { type: 'number', required: true }, chars: { type: 'number', required: true }, share: { type: 'number', required: true } }, additionalProperties: false, required: true },
                   persona: { type: 'object', properties: { tokens: { type: 'number', required: true }, chars: { type: 'number', required: true }, share: { type: 'number', required: true } }, additionalProperties: false, required: true },
                   other: { type: 'object', properties: { tokens: { type: 'number', required: true }, chars: { type: 'number', required: true }, share: { type: 'number', required: true } }, additionalProperties: false, required: true },
+                  notSeparable: { type: 'array', items: { type: 'string', enum: ['agentsMd', 'skills'] }, required: true },
                 },
                 additionalProperties: false,
                 required: true,

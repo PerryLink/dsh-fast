@@ -26,9 +26,14 @@ export interface SystemSection {
   text: string
 }
 
+/** A system-prompt bucket that this host can attribute to named sections. */
+export type AttributableBucket = 'agentsMd' | 'skills'
+
 /** Which tracked bucket a section name belongs to. */
 function bucketOf(name: string): 'agentsMd' | 'skills' | 'persona' | 'other' {
-  if (name === 'deployment:persona') return 'persona'
+  // The 0.2.x host registers the persona as two sections. `deployment:persona`
+  // is the pre-0.2 name kept for the older peer line.
+  if (/^deployment:persona(?:-(?:prefix|suffix))?$/u.test(name)) return 'persona'
   if (name.toLowerCase().includes('skill')) return 'skills'
   if (/agent|instructions?/iu.test(name)) return 'agentsMd'
   return 'other'
@@ -41,6 +46,7 @@ function emptyBreakdown(): SystemPromptBreakdown {
     skills: { tokens: 0, chars: 0, share: 0 },
     persona: { tokens: 0, chars: 0, share: 0 },
     other: { tokens: 0, chars: 0, share: 0 },
+    notSeparable: [],
   }
 }
 
@@ -52,9 +58,16 @@ function emptyBreakdown(): SystemPromptBreakdown {
  * carrying the rendered prompt, so the breakdown always sums to the system
  * prompt.
  * @param sections - named sections (never empty in practice).
+ * @param options.notSeparable - buckets this host cannot attribute because it
+ *   delivers them outside `systemPrompt.assemble().sections` (AGENTS.md is an
+ *   `agent-instructions` user message; the skill catalog is a `skill-catalog`
+ *   context message). A bucket that still received sections is not marked.
  * @returns the per-bucket breakdown.
  */
-export function classifySystemSections(sections: readonly SystemSection[]): SystemPromptBreakdown {
+export function classifySystemSections(
+  sections: readonly SystemSection[],
+  options: { notSeparable?: readonly AttributableBucket[] } = {},
+): SystemPromptBreakdown {
   const breakdown = emptyBreakdown()
   for (const section of sections) {
     const chars = section.text.length
@@ -68,6 +81,10 @@ export function classifySystemSections(sections: readonly SystemSection[]): Syst
   for (const bucket of [breakdown.agentsMd, breakdown.skills, breakdown.persona, breakdown.other] as const) {
     bucket.share = bucket.tokens / total
   }
+  // Only buckets that stayed at zero are genuinely unobservable: a host that
+  // still exposes one as a named section keeps its measured number.
+  breakdown.notSeparable = (options.notSeparable ?? [])
+    .filter(name => breakdown[name].tokens === 0)
   return breakdown
 }
 

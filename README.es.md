@@ -16,7 +16,7 @@ Diagnóstico de rendimiento de solo lectura para DeepSeek Harness: observa el fl
 [Instalar](#instalación-en-tres-pasos) · [Configuración](#configuración) · [FAQ](#faq) · [简体中文](README.md) · [English](README.en.md) · [Español](README.es.md) · [Português](README.pt.md) · [हिन्दी](README.hi.md)
 
 [![License](https://img.shields.io/badge/license-Apache--2.0-3366CC?style=flat-square&labelColor=2B3245)](LICENSE)
-[![DSH](https://img.shields.io/badge/DSH-%E2%89%A50.1.2%20%3C0.3.0-4B67B4?style=flat-square&labelColor=2B3245)](#compatibilidad)
+[![DSH](https://img.shields.io/badge/DSH-%E2%89%A50.2.0%20%3C0.4.0-4B67B4?style=flat-square&labelColor=2B3245)](#compatibilidad)
 [![npm](https://img.shields.io/npm/v/dsh-fast?style=flat-square&labelColor=2B3245&color=CB3837)](https://www.npmjs.com/package/dsh-fast)
 [![CI](https://img.shields.io/github/actions/workflow/status/PerryLink/dsh-fast/ci.yml?branch=main&label=CI&style=flat-square&labelColor=2B3245)](https://github.com/PerryLink/dsh-fast/actions/workflows/ci.yml)
 [![Node](https://img.shields.io/badge/node-%5E22.19%20%7C%7C%20%3E%3D24-339933?style=flat-square&labelColor=2B3245)](#compatibilidad)
@@ -54,9 +54,9 @@ dsh plugin --profile <name> add dsh-fast
 1. **Instalar** (dos canales):
 
    ```sh
-   # canal git (último main; fija una versión con #v0.2.30)
+   # canal git (último main; fija una versión con #v0.2.34)
    dsh plugin --profile web add github:PerryLink/dsh-fast
-   dsh plugin --profile web add github:PerryLink/dsh-fast#v0.2.30
+   dsh plugin --profile web add github:PerryLink/dsh-fast#v0.2.34
    # canal npm (versión publicada)
    dsh plugin --profile web add dsh-fast
    ```
@@ -101,7 +101,7 @@ Todos los plugins de PerryLink pueden explorarse en el mercado integrado de DSH 
 - **Tiempo de carga de sesión** — latencia publicación→primera petición, clasificada `open` (nueva) o `restore` (con semilla/reanudada), más el número de eventos semilla.
 - **Recuento de spill** — cuántos resultados de herramienta se volcaron a un artefacto de sesión (detectado por el aviso persistente de spill).
 - **Recuento y motivo de compactación** — total, separado `manual` (comando) vs `automatic` (presión), y tokens sombreados totales.
-- **Volumen de contexto inyectado** — tokens de system-prompt (AGENTS.md + skills + persona), schema de herramientas y superficie, con sus porcentajes; la superficie es solo historial de conversación (en `0.1.5-alpha.1` la superficie del meter incluye el nodo de sistema, que dsh-fast descuenta).
+- **Volumen de contexto inyectado** — secciones del system-prompt que el host puede atribuir (`deployment:persona-prefix`/`-suffix`, identidad del harness, guía de herramientas), schema de herramientas y tokens de superficie con sus porcentajes; AGENTS.md y el catálogo de skills llegan como user message `agent-instructions` / contexto `skill-catalog`, no como secciones del system-prompt, así que el informe los marca «not separable on this host». La superficie es solo historial de conversación (en `0.1.5-alpha.1` la superficie del meter incluye el nodo de sistema, que dsh-fast descuenta).
 - **Tasa de aciertos de caché LLM** — tokens input / cache-read / cache-write / output agregados y la tasa derivada.
 - **Sugerencias de optimización** — basadas en umbrales (recortar skills, ajustar schemas, compactar antes, activar caché de prompts, activar spill-policy…).
 - **Vista de historial** — `/fast --history [n]` imprime las últimas n muestras del dominio `dsh_fast` (10 por defecto), para ver la tendencia en vez de un solo punto.
@@ -145,14 +145,14 @@ shadowed tokens: 0
 
 ## Context volume
 total: 1000 tokens
-system (AGENTS.md/skills/persona): 400 (40%)
+system (persona + harness/tool guidance): 400 (40%)
 tool schema: 200 (20%)
 surface: 400 (40%)
 
 ## System prompt breakdown
 persona: 100 tokens / 400 chars (25%)
-skills: 0 tokens / 0 chars (0%)
-AGENTS.md: 0 tokens / 0 chars (0%)
+skills: not separable on this host (delivered as a skill-catalog context message)
+AGENTS.md: not separable on this host (delivered as an agent-instructions user message)
 other (harness identity + tool guidance): 300 tokens / 1200 chars (75%)
 
 ## LLM cache
@@ -276,13 +276,13 @@ Hay exactamente un choque conocido: si otro plugin registra una contribución **
 
 - **Dominio de almacenamiento, no eventos de sesión** — el `Session.append` de rc.2 no ofrece marcador `ignorable` ni superficie de registro de eventos externa; un evento `fast/*` haría que el coordinador de persistencia rechace el log al restaurar. Las métricas van al dominio de almacenamiento; los eventos crudos siguen siendo la fuente reconstruible.
 - **La detección de spill es heurística** — lee el aviso persistente (`Full … stored at:`); no hay evento de sesión dedicado.
-- **El system prompt es un solo cajón** — AGENTS.md, skills y persona forman el system prompt ensamblado; desde `0.1.5-alpha.1` es el nodo 0 de la superficie (un `system/message`) y no trae contabilidad por sección, así que se reportan juntos.
+- **AGENTS.md y el catálogo de skills no son separables** — este host entrega AGENTS.md como user message `agent-instructions` y el catálogo como contexto `skill-catalog`, fuera de `systemPrompt.assemble().sections`; los buckets `agentsMd` / `skills` quedan en 0 y el informe los marca «not separable on this host». La persona se reparte en las secciones `deployment:persona-prefix` / `-suffix` y sigue siendo atribuible.
 - **El tiempo de carga empieza en la publicación** — la lectura de disco de una restauración ocurre antes de `session/created` (responsabilidad de `sessionPersistence`) y no es observable desde los eventos permitidos; la duración reportada es publicación→primera petición.
 - **Las degradaciones se anuncian una vez** — un host sin `tokenMeter` cae al precio heurístico de tokens, un host sin `systemPrompt` atribuye todo el prompt a un solo cajón, y una salida `inspector` que falla se ignora; cada caso lo dice ahora una vez por proceso en lugar de cambiar el significado de las cifras en silencio.
 
 ## Interoperabilidad con otros plugins DSH
 
-Este README apunta a DeepSeek Harness `dsh-v0.2.2-rc.4`（2026-11-18）；`0.2.2-rc.4` (ver Compatibilidad para el rango soportado). Este plugin registra exactamente un comando (`/fast`), una herramienta (`fast_report`), tres listeners de solo lectura (`session/created`, `session/event`, `session/disposed`) y un dominio de almacenamiento `dsh_fast`: no presta servicios, no registra slots client, no registra rutas `webServer` y no escucha ningún waterfall; por tanto no puede reescribir la petición del modelo, los resultados de herramientas ni la superficie de sesión, y no participa en la ruta caliente de ningún otro plugin.
+Este README apunta a DeepSeek Harness `dsh-v0.2.3-alpha.4`（2026-12-05）；`0.2.3-alpha.4` (ver Compatibilidad para el rango soportado). Este plugin registra exactamente un comando (`/fast`), una herramienta (`fast_report`), tres listeners de solo lectura (`session/created`, `session/event`, `session/disposed`) y un dominio de almacenamiento `dsh_fast`: no presta servicios, no registra slots client, no registra rutas `webServer` y no escucha ningún waterfall; por tanto no puede reescribir la petición del modelo, los resultados de herramientas ni la superficie de sesión, y no participa en la ruta caliente de ningún otro plugin.
 
 El único choque conocido está en el espacio de nombres client del host: `/fast` es un nombre de comando del host y, si otro plugin registra una contribución **client** `commandUi` llamada `fast`, el menú de comandos puede perder toda la fuente `/`. Este plugin no puede renombrarse en tiempo de ejecución para evitarlo. Solución: desactiva/renombra el comando client `fast` del otro plugin, o elimina uno de los plugins. `/fast` y `fast_report` siguen funcionando si no hay una contribución client duplicada.
 
@@ -290,12 +290,12 @@ El único choque conocido está en el espacio de nombres client del host: `/fast
 
 | Dimensión | Estado |
 |---|---|
-| Harness | DeepSeek Harness `dsh-v0.2.2-rc.4` (adaptado el 2026-11-18): la superficie de sesión se lee a través del servicio opcional `sessionQuery` — el accesor síncrono obsoleto `Session.eventAt(seq)` desaparece y queda una lectura síncrona equivalente como respaldo — y todos los registros viven ahora en un único efecto de ciclo de vida que los libera en orden inverso. Cambio interno: las métricas son idénticas para el mismo log. Verificado el 2026-11-18 con la cadena de puertas local (tres typecheck + 71 pruebas); el workflow compat repite el smoke de instalación de profile con los pines publicados. |
+| Harness | DeepSeek Harness `dsh-v0.2.3-alpha.4` (adaptado el 2026-12-05): la superficie de sesión se lee a través del servicio opcional `sessionQuery` — el accesor síncrono obsoleto `Session.eventAt(seq)` desaparece y queda una lectura síncrona equivalente como respaldo — y todos los registros viven ahora en un único efecto de ciclo de vida que los libera en orden inverso. Cambio interno: las métricas son idénticas para el mismo log. Verificado el 2026-12-05 con la cadena de puertas local (tres typecheck + 76 pruebas); el workflow compat repite el smoke de instalación de profile con los pines publicados. |
 | Node | `^22.19.0 \|\| >=24.0.0`, solo ESM (`"type": "module"`). |
 | Plataforma | Donde corra DSH (host puro; sin red, sin mitad de navegador). |
 | Modelo | Basta un modelo de texto; `fast_report` devuelve JSON estructurado y no exige capacidades extra. |
 
-Dependencias peer: `@deepseek-ai/cordis ^4.0.2`, `@deepseek-ai/schemastery ^3.18.4`, y `@deepseek-ai/dsh-session`, `@deepseek-ai/dsh-tools`, `@deepseek-ai/dsh-commands`, `@deepseek-ai/dsh-compaction`, `@deepseek-ai/dsh-session-query`, `@deepseek-ai/dsh-storage-domain` en `>=0.1.2-rc.1 <0.2.0 || >=0.1.5-alpha.1 <0.2.0 || >=0.1.6-0 <0.2.0 || >=0.1.7-0 <0.2.0 || >=0.2.0-0 <0.3.0 || >=0.2.1-0 <0.3.0 || >=0.2.2-0 <0.3.0` (devDependencies fijan `0.2.2-rc.4`); la línea `0.1.2-rc.1` sigue soportada en ejecución mediante un fallback estructural al `header.system` anterior a 0.1.5.
+Dependencias peer: `@deepseek-ai/cordis ^4.0.2`, `@deepseek-ai/schemastery ^3.18.4`, y `@deepseek-ai/dsh-session`, `@deepseek-ai/dsh-tools`, `@deepseek-ai/dsh-commands`, `@deepseek-ai/dsh-compaction`, `@deepseek-ai/dsh-session-query`, `@deepseek-ai/dsh-storage-domain` en `>=0.1.2-rc.1 <0.2.0 || >=0.1.5-alpha.1 <0.2.0 || >=0.1.6-0 <0.2.0 || >=0.1.7-0 <0.2.0 || >=0.2.0-0 <0.3.0 || >=0.2.1-0 <0.3.0 || >=0.2.2-0 <0.3.0 || >=0.2.3-0 <0.3.0-0` (devDependencies fijan `0.2.3-alpha.4`); la línea `0.1.2-rc.1` sigue soportada en ejecución mediante un fallback estructural al `header.system` anterior a 0.1.5.
 
 ## Ecosistema y calidad
 

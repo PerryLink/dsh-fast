@@ -6,7 +6,7 @@
  * @module dsh-fast/analyze
  */
 
-import type { FastReport, FastSnapshot } from './model.ts'
+import type { FastReport, FastSnapshot, PromptBucket } from './model.ts'
 import type { ResolvedConfig } from './config.ts'
 import { sanitizePath, sanitizeText } from './sanitize.ts'
 
@@ -80,6 +80,12 @@ function formatPercent(value: number | null): string {
   return value === null ? 'n/a' : `${Math.round(value * 100)}%`
 }
 
+/** Render one breakdown bucket, marking buckets this host cannot separate. */
+function renderBucket(label: string, bucket: PromptBucket, notSeparable: boolean, reason: string): string {
+  if (notSeparable) return `${label}: not separable on this host (${reason})`
+  return `${label}: ${bucket.tokens} tokens / ${bucket.chars} chars (${formatPercent(bucket.share)})`
+}
+
 /**
  * Render a report as the human-readable `/fast` body.
  * @param report - the assembled report.
@@ -87,6 +93,7 @@ function formatPercent(value: number | null): string {
  */
 export function renderFastText(report: FastReport): string {
   const { load, spill, compaction, context, cache } = report
+  const notSeparable = new Set(context.systemBreakdown.notSeparable ?? [])
   const lines = [
     `dsh-fast ${report.version} — performance report`,
     `session: ${report.sessionId}`,
@@ -105,15 +112,15 @@ export function renderFastText(report: FastReport): string {
     '',
     '## Context volume',
     `total: ${context.totalTokens} tokens`,
-    `system (AGENTS.md/skills/persona): ${context.systemTokens} (${formatPercent(context.systemShare)})`,
+    `system (persona + harness/tool guidance): ${context.systemTokens} (${formatPercent(context.systemShare)})`,
     `tool schema: ${context.toolSchemaTokens} (${formatPercent(context.toolsShare)})`,
     `surface: ${context.surfaceTokens} (${formatPercent(context.surfaceShare)})`,
     '',
     '## System prompt breakdown',
-    `persona: ${context.systemBreakdown.persona.tokens} tokens / ${context.systemBreakdown.persona.chars} chars (${formatPercent(context.systemBreakdown.persona.share)})`,
-    `skills: ${context.systemBreakdown.skills.tokens} tokens / ${context.systemBreakdown.skills.chars} chars (${formatPercent(context.systemBreakdown.skills.share)})`,
-    `AGENTS.md: ${context.systemBreakdown.agentsMd.tokens} tokens / ${context.systemBreakdown.agentsMd.chars} chars (${formatPercent(context.systemBreakdown.agentsMd.share)})`,
-    `other (harness identity + tool guidance): ${context.systemBreakdown.other.tokens} tokens / ${context.systemBreakdown.other.chars} chars (${formatPercent(context.systemBreakdown.other.share)})`,
+    renderBucket('persona', context.systemBreakdown.persona, false, ''),
+    renderBucket('skills', context.systemBreakdown.skills, notSeparable.has('skills'), 'delivered as a skill-catalog context message'),
+    renderBucket('AGENTS.md', context.systemBreakdown.agentsMd, notSeparable.has('agentsMd'), 'delivered as an agent-instructions user message'),
+    renderBucket('other (harness identity + tool guidance)', context.systemBreakdown.other, false, ''),
     '',
     '## LLM cache',
     `input: ${cache.inputTokens}, cache read: ${cache.cacheReadTokens}, cache write: ${cache.cacheWriteTokens}, output: ${cache.outputTokens}`,

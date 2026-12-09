@@ -46,6 +46,8 @@ const breakdownSchema = z.object({
   skills: bucketSchema,
   persona: bucketSchema,
   other: bucketSchema,
+  // Written by 0.2.34+; older persisted samples omit it and default to [].
+  notSeparable: z.array(z.enum(['agentsMd', 'skills'])).default([]),
 })
 
 /** Zod schema for the context section. */

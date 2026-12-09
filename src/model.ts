@@ -1,10 +1,10 @@
 /**
  * Owned JSON data model shared by the `/fast` command, the `fast_report` tool,
- * and the `fast/*` session events. Everything here is plain lossless-JSON data
- * already detached from live harness objects, so a `FastSnapshot` is exactly
- * what gets appended to the session log and a `FastReport` is exactly what the
- * model-facing tool returns. No Cordis/Session reference crosses the tool or
- * the session-log boundary.
+ * and the `dsh_fast` storage-domain history. Everything here is plain lossless-JSON
+ * data already detached from live harness objects, so a `FastSnapshot` is
+ * exactly what gets written to the storage domain and a `FastReport` is exactly
+ * what the model-facing tool returns. No Cordis/Session reference crosses the
+ * tool or storage boundary.
  * @module dsh-fast/model
  */
 
@@ -54,16 +54,26 @@ export interface PromptBucket {
   share: number
 }
 
+/** A system-prompt bucket whose source this host does not expose as a section. */
+export type NotSeparableBucket = 'agentsMd' | 'skills'
+
 /** The system-prompt breakdown: AGENTS.md / skills / persona / other named sections. */
 export interface SystemPromptBreakdown {
-  /** Sections that carry agent instructions (AGENTS.md-style). */
+  /** Sections that carry agent instructions (AGENTS.md-style); 0 when unobservable. */
   agentsMd: PromptBucket
-  /** Sections that carry skill content. */
+  /** Sections that carry skill content; 0 when unobservable. */
   skills: PromptBucket
-  /** The `deployment:persona` section. */
+  /** The `deployment:persona-prefix` / `deployment:persona-suffix` sections. */
   persona: PromptBucket
   /** Harness identity, tool guidance, and any unclassified sections. */
   other: PromptBucket
+  /**
+   * Buckets this host delivers outside `systemPrompt.assemble().sections`
+   * (AGENTS.md as an `agent-instructions` user message, the skill catalog as a
+   * `skill-catalog` context): their values stay 0 and surfaces label them
+   * "not separable on this host" instead of presenting the 0 as a measurement.
+   */
+  notSeparable: NotSeparableBucket[]
 }
 
 /** Context-injection volume: where the request context's tokens live. */
@@ -92,7 +102,7 @@ export interface CacheStats {
   cacheReadTokens: number
   cacheWriteTokens: number
   outputTokens: number
-  /** `cacheRead / (input + cacheRead)`; `null` when no input-plus-cache-read tokens exist. */
+  /** `cacheRead / (input + cacheRead + cacheWrite)`; `null` when the denominator is 0. */
   hitRate: number | null
 }
 

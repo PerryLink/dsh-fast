@@ -7,7 +7,7 @@
 
 # dsh-fast
 
-当前版本 `0.2.31`。
+当前版本 `0.2.34`。
 
 **三分钟看清一次会话慢在哪——延迟、上下文预算与缓存命中率，一屏读完。**
 
@@ -18,7 +18,7 @@
 [安装](#三步上手) · [配置](#配置) · [FAQ](#faq) · [简体中文](README.md) · [English](README.en.md) · [Español](README.es.md) · [Português](README.pt.md) · [हिन्दी](README.hi.md)
 
 [![License](https://img.shields.io/badge/license-Apache--2.0-3366CC?style=flat-square&labelColor=2B3245)](LICENSE)
-[![DSH](https://img.shields.io/badge/DSH-%E2%89%A50.1.2%20%3C0.3.0-4B67B4?style=flat-square&labelColor=2B3245)](#兼容性)
+[![DSH](https://img.shields.io/badge/DSH-%E2%89%A50.2.0%20%3C0.4.0-4B67B4?style=flat-square&labelColor=2B3245)](#兼容性)
 [![npm](https://img.shields.io/npm/v/dsh-fast?style=flat-square&labelColor=2B3245&color=CB3837)](https://www.npmjs.com/package/dsh-fast)
 [![CI](https://img.shields.io/github/actions/workflow/status/PerryLink/dsh-fast/ci.yml?branch=main&label=CI&style=flat-square&labelColor=2B3245)](https://github.com/PerryLink/dsh-fast/actions/workflows/ci.yml)
 [![Node](https://img.shields.io/badge/node-%5E22.19%20%7C%7C%20%3E%3D24-339933?style=flat-square&labelColor=2B3245)](#兼容性)
@@ -56,9 +56,9 @@ dsh plugin --profile <name> add dsh-fast
 1. **安装**（两条通道）：
 
    ```sh
-   # git 通道（最新 main；钉版本用 #v0.2.30）
+   # git 通道（最新 main；钉版本用 #v0.2.34）
    dsh plugin --profile web add github:PerryLink/dsh-fast
-   dsh plugin --profile web add github:PerryLink/dsh-fast#v0.2.30
+   dsh plugin --profile web add github:PerryLink/dsh-fast#v0.2.34
    # npm 通道（已发布版本）
    dsh plugin --profile web add dsh-fast
    ```
@@ -103,7 +103,7 @@ dsh plugin --profile <name> add dsh-fast
 - **会话加载耗时** —— 发布到首次请求的延迟，按 `open`（全新）/`restore`（带 seed/恢复）分类，并给出恢复时的 seed 事件数。
 - **spill 命中统计** —— 有多少工具结果被溢出到会话级工件（从持久化的 spill 提示标记检测）。
 - **compaction 次数与触发原因** —— 总次数，按 `manual`（斜杠命令）/`automatic`（压力）区分，以及总 shadow token 数。
-- **上下文注入体量** —— 系统提示词（AGENTS.md + 技能 + 人设）、工具 schema、会话表面的 token 数及其占比；其中“会话表面”只含对话历史（`0.1.5-alpha.1` 的 meter surface 含系统节点，dsh-fast 已扣除）。
+- **上下文注入体量** —— 系统提示词中宿主可归因的分段（人设、harness 身份、工具指引）、工具 schema、会话表面的 token 数及其占比；AGENTS.md 与技能目录在本宿主分别以 `agent-instructions` user message / `skill-catalog` catalog context 注入，不属于系统提示词分段，报告会显式标注为不可分解；其中“会话表面”只含对话历史（`0.1.5-alpha.1` 的 meter surface 含系统节点，dsh-fast 已扣除）。
 - **LLM 缓存命中率** —— 由 provider usage 聚合的 input / cache-read / cache-write / output token 与命中率。
 - **优化建议** —— 阈值驱动的建议（精简技能、收紧工具 schema、更早压缩、启用提示词缓存、启用 spill-policy 等）。
 - **历史回看** —— `/fast --history [n]` 打印该会话在 `dsh_fast` 域里的最近 n 个采样（默认 10），看趋势而不是单点。
@@ -147,14 +147,14 @@ shadowed tokens: 0
 
 ## Context volume
 total: 1000 tokens
-system (AGENTS.md/skills/persona): 400 (40%)
+system (persona + harness/tool guidance): 400 (40%)
 tool schema: 200 (20%)
 surface: 400 (40%)
 
 ## System prompt breakdown
 persona: 100 tokens / 400 chars (25%)
-skills: 0 tokens / 0 chars (0%)
-AGENTS.md: 0 tokens / 0 chars (0%)
+skills: not separable on this host (delivered as a skill-catalog context message)
+AGENTS.md: not separable on this host (delivered as an agent-instructions user message)
 other (harness identity + tool guidance): 300 tokens / 1200 chars (75%)
 
 ## LLM cache
@@ -278,13 +278,13 @@ rc.2 的 `Session.append` 没有 `ignorable` 标记能力，也没有外部事�
 
 - **用存储域而非会话事件** —— rc.2 的 `Session.append` 没有 `ignorable` 标记能力，也没有外部事件注册面，写自定义 `fast/*` 会话事件会让持久化协调器在恢复时拒绝日志。因此度量改为持久化到存储域；原始事件仍是可重建的事实来源。
 - **spill 检测是启发式** —— 读取持久化的 spill 提示（`Full … stored at:`）；没有专门的会话事件。
-- **系统提示词是单个桶** —— AGENTS.md、技能目录与人设都属于组装后的系统提示词；自 `0.1.5-alpha.1` 起它是 surface 节点 0（`system/message`），本身不携带分段 token 统计，因此合并上报。
+- **AGENTS.md 与技能目录不可分解** —— 本宿主把 AGENTS.md 作为 `agent-instructions` user message、把技能目录作为 `skill-catalog` catalog context 投递，二者都不在 `systemPrompt.assemble().sections` 里；因此 `agentsMd` / `skills` 桶恒为 0，报告把它们标注为「not separable on this host」。人设由 `deployment:persona-prefix` / `deployment:persona-suffix` 两个 section 承载，仍可分解。
 - **加载耗时从发布时刻起算** —— 恢复时的磁盘读取发生在 `session/created` 之前（由 `sessionPersistence` 负责），本插件允许的事件观察不到；上报的时长是发布到首次请求的延迟。
 - **降级路径只播报一次** —— 无 `tokenMeter` 的宿主回退到启发式 token 计价，无 `systemPrompt` 的宿主把整段提示词并入一个桶，`inspector` 出口失败则被忽略；这三者现在各在每进程播报一次，而不是静默改变数字的含义。
 
 ## 与其他 DSH 插件的互操作性
 
-本 README 面向 DeepSeek Harness `dsh-v0.2.2-rc.4`（2026-11-18）；`0.2.2-rc.4`（运行时兼容面见「兼容性」）。本插件只注册一个命令（`/fast`）、一个工具（`fast_report`）、三个只读监听器（`session/created`、`session/event`、`session/disposed`）与一块 `dsh_fast` 存储域：不提供任何 service、不注册 client slot、不注册 `webServer` 路由、不监听任何 waterfall——因此不会改写模型请求、工具结果或会话表面，也不参与其他插件的热点路径。
+本 README 面向 DeepSeek Harness `dsh-v0.2.3-alpha.4`（2026-12-05）；`0.2.3-alpha.4`（运行时兼容面见「兼容性」）。本插件只注册一个命令（`/fast`）、一个工具（`fast_report`）、三个只读监听器（`session/created`、`session/event`、`session/disposed`）与一块 `dsh_fast` 存储域：不提供任何 service、不注册 client slot、不注册 `webServer` 路由、不监听任何 waterfall——因此不会改写模型请求、工具结果或会话表面，也不参与其他插件的热点路径。
 
 唯一的已知冲突在宿主的 client 命令命名空间：`/fast` 是宿主命令名，如果另一个插件也注册了名为 `fast` 的 **client** `commandUi` 贡献，宿主的斜杠命令菜单可能整组丢弃 `/` 来源。该冲突无法由本插件在运行时改名规避。处理方式：禁用/重命名另一个插件的 `fast` client 命令，或移除其中一个插件。没有重复 client 贡献时，`/fast` 与 `fast_report` 正常工作。
 
@@ -292,12 +292,12 @@ rc.2 的 `Session.append` 没有 `ignorable` 标记能力，也没有外部事�
 
 | 维度 | 状态 |
 |---|---|
-| Harness | DeepSeek Harness `dsh-v0.2.2-rc.4`（2026-11-18 已适配）：会话表面改经可选的 `sessionQuery` 服务读取——已弃用的同步 `Session.eventAt(seq)` 访问器退役，改由等价的同步回退读兜底；所有注册收进同一个 lifecycle effect 并按逆序释放。属内部实现变更：同一日志下上报指标逐字相同。已于 2026-11-18 核验本地门控链（三把 typecheck 尺子 + 71 项测试）；compat workflow 用已发布钉号重跑 profile 安装冒烟。 |
+| Harness | DeepSeek Harness `dsh-v0.2.3-alpha.4`（2026-12-05 已适配）：会话表面改经可选的 `sessionQuery` 服务读取——已弃用的同步 `Session.eventAt(seq)` 访问器退役，改由等价的同步回退读兜底；所有注册收进同一个 lifecycle effect 并按逆序释放。属内部实现变更：同一日志下上报指标逐字相同。已于 2026-12-05 核验本地门控链（三把 typecheck 尺子 + 76 项测试）；compat workflow 用已发布钉号重跑 profile 安装冒烟。 |
 | Node | `^22.19.0 \|\| >=24.0.0`，纯 ESM（`"type": "module"`）。 |
 | 平台 | 任何 DSH 可运行处（纯 host；无网络、无浏览器半）。 |
 | 模型 | 文本模型即可；`fast_report` 以结构化 JSON 返回，无需额外模型能力。 |
 
-peer 依赖：`@deepseek-ai/cordis ^4.0.2`、`@deepseek-ai/schemastery ^3.18.4`，以及 `@deepseek-ai/dsh-session`、`@deepseek-ai/dsh-tools`、`@deepseek-ai/dsh-commands`、`@deepseek-ai/dsh-compaction`、`@deepseek-ai/dsh-session-query`、`@deepseek-ai/dsh-storage-domain`（`>=0.1.2-rc.1 <0.2.0 || >=0.1.5-alpha.1 <0.2.0 || >=0.1.6-0 <0.2.0 || >=0.1.7-0 <0.2.0 || >=0.2.0-0 <0.3.0 || >=0.2.1-0 <0.3.0 || >=0.2.2-0 <0.3.0`；devDependencies 钉 `0.2.2-rc.4`）；`0.1.2-rc.1` 旧线仍通过结构式回退读取 pre-0.1.5 的 `header.system` 在运行时受支持。
+peer 依赖：`@deepseek-ai/cordis ^4.0.2`、`@deepseek-ai/schemastery ^3.18.4`，以及 `@deepseek-ai/dsh-session`、`@deepseek-ai/dsh-tools`、`@deepseek-ai/dsh-commands`、`@deepseek-ai/dsh-compaction`、`@deepseek-ai/dsh-session-query`、`@deepseek-ai/dsh-storage-domain`（`>=0.1.2-rc.1 <0.2.0 || >=0.1.5-alpha.1 <0.2.0 || >=0.1.6-0 <0.2.0 || >=0.1.7-0 <0.2.0 || >=0.2.0-0 <0.3.0 || >=0.2.1-0 <0.3.0 || >=0.2.2-0 <0.3.0 || >=0.2.3-0 <0.3.0-0`；devDependencies 钉 `0.2.3-alpha.4`）；`0.1.2-rc.1` 旧线仍通过结构式回退读取 pre-0.1.5 的 `header.system` 在运行时受支持。
 
 ## 生态与质量
 

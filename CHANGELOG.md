@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+## [0.2.34] - 2026-12-09
+
+### Fixed
+
+- **Cache hit rate now uses the host's denominator.** `hitRateOf` was `cacheRead / (input + cacheRead)`, but the host's built-in `StatsPills` uses `cacheRead / (uncachedInput + cacheRead + cacheWrite)`. With a cache write the old formula reported a higher rate for the same session (e.g. input 0 / read 1000 / write 1000: 100% instead of 50%). `fast_report` and `/fast` now agree with the built-in meter; a `cacheWrite > 0` regression test pins the new denominator.
+- **The context breakdown recognizes the real persona sections.** The host registers `deployment:persona-prefix` and `deployment:persona-suffix`; `bucketOf` only matched the pre-0.2 `deployment:persona`, so persona tokens were attributed to `other`. Both 0.2 names (and the legacy name) now classify as `persona`.
+- **AGENTS.md and skills are no longer presented as measured system-prompt buckets.** On 0.2.x the host delivers AGENTS.md as an `agent-instructions` user message and the skill catalog as a `skill-catalog` catalog context; neither is in `systemPrompt.assemble().sections`. Those two buckets stay 0 and the report now labels them `not separable on this host`, with a machine-readable `systemBreakdown.notSeparable` list. A host that still exposes one as a named section keeps its measured number.
+- **Version/pin/metadata drift.** README version stamps move to 0.2.34, the compatibility row and devDependency pin to `0.2.3-alpha.4`, the git-channel pin to `#v0.2.34`, and the npm description plus `dshWorkshop.capability.expected` name the `dsh_fast` storage domain instead of the nonexistent `fast/*` session events. `dshWorkshop.compatibility.dshVersions` gains `0.2.3-alpha.4`.
+
+### Changed
+
 - Compatibility: declare DeepSeek Harness 0.2.3-alpha.4 support (>=0.2.3-0 <0.3.0-0 in engines.dsh and every @deepseek-ai/dsh-* peer range) and refresh README verification stamps.
 
 ## [0.2.33] - 2026-11-26
