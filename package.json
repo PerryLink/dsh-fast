@@ -1,7 +1,7 @@
 {
   "name": "dsh-fast",
-  "version": "0.2.33",
-  "description": "Read-only performance diagnostics for DeepSeek Harness: session load (open/restore) timing, spill-hit counts, compaction count and trigger, context-injection volume (AGENTS.md/skills/tool-schema token share), and LLM cache hit rate — surfaced via the /fast command and the fast_report tool, persisted as reconstructable fast/* session events with async sampling off the model path.",
+  "version": "0.2.34",
+  "description": "Read-only performance diagnostics for DeepSeek Harness: session load (open/restore) timing, spill-hit counts, compaction count and trigger, context-injection volume (system-prompt/tool-schema token share), and LLM cache hit rate — surfaced via the /fast command and the fast_report tool, persisted in the dsh_fast storage domain with async sampling off the model path.",
   "author": "dsh-fast contributors",
   "repository": {
     "type": "git",
@@ -83,14 +83,15 @@
         "0.1.7-rc.2",
         "0.2.0-rc.2",
         "0.2.1-alpha.1",
-        "0.2.1-rc.2"
+        "0.2.1-rc.2",
+        "0.2.3-alpha.4"
       ]
     },
     "capability": {
       "id": "fast",
       "kind": "diagnostics",
       "invocation": "mount the dsh-fast bundle row",
-      "expected": "observes session events read-only, persists fast/* metrics, and serves /fast plus the fast_report tool"
+      "expected": "observes session events read-only, persists metrics in the dsh_fast storage domain, and serves /fast plus the fast_report tool"
     },
     "evidence": {
       "install": null,

@@ -16,7 +16,7 @@ DeepSeek Harness के लिए केवल-पढ़ने योग्य �
 [इंस्टॉल](#तीन-चरणों-में-शुरुआत) · [कॉन्फ़िगरेशन](#कॉन्फ़िगरेशन) · [FAQ](#faq) · [简体中文](README.md) · [English](README.en.md) · [Español](README.es.md) · [Português](README.pt.md) · [हिन्दी](README.hi.md)
 
 [![License](https://img.shields.io/badge/license-Apache--2.0-3366CC?style=flat-square&labelColor=2B3245)](LICENSE)
-[![DSH](https://img.shields.io/badge/DSH-%E2%89%A50.1.2%20%3C0.3.0-4B67B4?style=flat-square&labelColor=2B3245)](#संगतता)
+[![DSH](https://img.shields.io/badge/DSH-%E2%89%A50.2.0%20%3C0.4.0-4B67B4?style=flat-square&labelColor=2B3245)](#संगतता)
 [![npm](https://img.shields.io/npm/v/dsh-fast?style=flat-square&labelColor=2B3245&color=CB3837)](https://www.npmjs.com/package/dsh-fast)
 [![CI](https://img.shields.io/github/actions/workflow/status/PerryLink/dsh-fast/ci.yml?branch=main&label=CI&style=flat-square&labelColor=2B3245)](https://github.com/PerryLink/dsh-fast/actions/workflows/ci.yml)
 [![Node](https://img.shields.io/badge/node-%5E22.19%20%7C%7C%20%3E%3D24-339933?style=flat-square&labelColor=2B3245)](#संगतता)
@@ -54,9 +54,9 @@ dsh plugin --profile <name> add dsh-fast
 1. **इंस्टॉल** (दो चैनल):
 
    ```sh
-   # git चैनल (नवीनतम main; #v0.2.30 से वर्शन पिन करें)
+   # git चैनल (नवीनतम main; #v0.2.34 से वर्शन पिन करें)
    dsh plugin --profile web add github:PerryLink/dsh-fast
-   dsh plugin --profile web add github:PerryLink/dsh-fast#v0.2.30
+   dsh plugin --profile web add github:PerryLink/dsh-fast#v0.2.34
    # npm चैनल (प्रकाशित वर्शन)
    dsh plugin --profile web add dsh-fast
    ```
@@ -101,7 +101,7 @@ dsh plugin --profile <name> add dsh-fast
 - **सत्र लोड समय** — प्रकाशन→पहली अनुरोध विलंबता, `open` (नया) बनाम `restore` (seed/पुनः आरंभ) में वर्गीकृत, साथ में seed घटना गणना।
 - **spill हिट गणना** — कितने टूल परिणाम सत्र-स्कोप artifact में spill हुए (स्थायी spill सूचना से पता लगाया गया)।
 - **compaction गणना और कारण** — कुल, `manual` (कमांड) बनाम `automatic` (दबाव) में विभाजित, और कुल shadowed टोकन।
-- **इंजेक्ट किए गए संदर्भ की मात्रा** — system-prompt (AGENTS.md + skills + persona), टूल schema और सतह टोकन, उनके हिस्सों के साथ; सतह केवल बातचीत इतिहास है (`0.1.5-alpha.1` में meter की सतह में system नोड शामिल होता है, जिसे dsh-fast घटा देता है)।
+- **इंजेक्ट किए गए संदर्भ की मात्रा** — host जिन system-prompt सेक्शन को अलग कर सकता है (`deployment:persona-prefix`/`-suffix`, harness पहचान, टूल मार्गदर्शन), टूल schema और सतह टोकन, उनके हिस्सों के साथ; AGENTS.md और skill catalog इस host पर `agent-instructions` user message / `skill-catalog` context के रूप में आते हैं, system-prompt सेक्शन के रूप में नहीं, इसलिए रिपोर्ट उन्हें "not separable on this host" कहती है। सतह केवल बातचीत इतिहास है (`0.1.5-alpha.1` में meter की सतह में system नोड शामिल होता है, जिसे dsh-fast घटा देता है)।
 - **LLM कैश हिट दर** — provider usage से एकत्र input / cache-read / cache-write / output टोकन और व्युत्पन्न दर।
 - **अनुकूलन सुझाव** — थ्रेशोल्ड-आधारित (skills छाँटें, टूल schema कसें, पहले compact करें, प्रॉम्प्ट कैश सक्षम करें, spill-policy सक्षम करें…)।
 - **इतिहास दृश्य** — `/fast --history [n]` `dsh_fast` डोमेन की अंतिम n अमूर्तियाँ (डिफ़ॉल्ट 10) दिखाता है, ताकि एक बिंदु की जगह रुझान दिखे।
@@ -145,14 +145,14 @@ shadowed tokens: 0
 
 ## Context volume
 total: 1000 tokens
-system (AGENTS.md/skills/persona): 400 (40%)
+system (persona + harness/tool guidance): 400 (40%)
 tool schema: 200 (20%)
 surface: 400 (40%)
 
 ## System prompt breakdown
 persona: 100 tokens / 400 chars (25%)
-skills: 0 tokens / 0 chars (0%)
-AGENTS.md: 0 tokens / 0 chars (0%)
+skills: not separable on this host (delivered as a skill-catalog context message)
+AGENTS.md: not separable on this host (delivered as an agent-instructions user message)
 other (harness identity + tool guidance): 300 tokens / 1200 chars (75%)
 
 ## LLM cache
@@ -276,13 +276,13 @@ rc.2 का `Session.append` `ignorable` मार्कर या बाहर�
 
 - **स्टोरेज डोमेन, सत्र घटनाएँ नहीं** — rc.2 का `Session.append` `ignorable` मार्कर या बाहरी घटना-पंजीकरण सतह नहीं देता; कस्टम `fast/*` घटना पुनर्स्थापना पर लॉग को अस्वीकार करवा देती। इसलिए मेट्रिक्स स्टोरेज डोमेन में जाते हैं; कच्ची घटनाएँ पुनर्निर्माण-योग्य स्रोत बनी रहती हैं।
 - **spill पहचान अनुमानी है** — यह स्थायी सूचना (`Full … stored at:`) पढ़ती है; कोई समर्पित सत्र घटना नहीं है।
-- **system prompt एक ही बकेट है** — AGENTS.md, skills और persona असेंबल किए गए system prompt का हिस्सा हैं; `0.1.5-alpha.1` से यह सतह का नोड 0 (एक `system/message`) है और प्रति-अनुभाग गणना नहीं रखता, इसलिए इन्हें एक साथ रिपोर्ट किया जाता है।
+- **AGENTS.md और skill catalog अलग नहीं किए जा सकते** — यह host AGENTS.md को `agent-instructions` user message और skill catalog को `skill-catalog` context के रूप में भेजता है, `systemPrompt.assemble().sections` के भीतर नहीं; इसलिए `agentsMd` / `skills` buckets 0 रहते हैं और रिपोर्ट उन्हें "not separable on this host" कहती है। persona `deployment:persona-prefix` / `-suffix` सेक्शन से आता है और अभी भी अलग किया जा सकता है।
 - **लोड समय प्रकाशन से शुरू होता है** — पुनर्स्थापना का डिस्क-रीड `session/created` से पहले होता है (`sessionPersistence` के अधीन) और अनुमत घटनाओं से दिखाई नहीं देता; रिपोर्ट की गई अवधि प्रकाशन→पहली अनुरोध है।
 - **गिरावट की सूचना एक बार दी जाती है** — `tokenMeter` न होने पर ह्यूरिस्टिक टोकन मूल्यांकन, `systemPrompt` न होने पर पूरा प्रॉम्प्ट एक ही बाल्टी में, और विफल `inspector` आउटलेट अनदेखा; अब इनमें से प्रत्येक प्रति प्रक्रिया एक बार बताता है, चुपचाप संख्याओं का अर्थ नहीं बदलता।
 
 ## अन्य DSH प्लगइनों के साथ इंटरऑपरेबिलिटी
 
-यह README DeepSeek Harness `dsh-v0.2.2-rc.4`（2026-11-18）；`0.2.2-rc.4` को लक्षित करता है (समर्थित सीमा के लिए संगतता देखें)। यह प्लगइन ठीक एक कमांड (`/fast`), एक टूल (`fast_report`), तीन केवल-पठन listener (`session/created`, `session/event`, `session/disposed`) और एक `dsh_fast` स्टोरेज डोमेन पंजीकृत करता है: कोई service नहीं देता, कोई client slot पंजीकृत नहीं करता, कोई `webServer` रूट पंजीकृत नहीं करता और किसी waterfall को नहीं सुनता—इसलिए यह मॉडल अनुरोध, टूल परिणाम या सत्र सतह को नहीं बदल सकता, और किसी दूसरे प्लगइन के हॉट पाथ में भाग नहीं लेता।
+यह README DeepSeek Harness `dsh-v0.2.3-alpha.4`（2026-12-05）；`0.2.3-alpha.4` को लक्षित करता है (समर्थित सीमा के लिए संगतता देखें)। यह प्लगइन ठीक एक कमांड (`/fast`), एक टूल (`fast_report`), तीन केवल-पठन listener (`session/created`, `session/event`, `session/disposed`) और एक `dsh_fast` स्टोरेज डोमेन पंजीकृत करता है: कोई service नहीं देता, कोई client slot पंजीकृत नहीं करता, कोई `webServer` रूट पंजीकृत नहीं करता और किसी waterfall को नहीं सुनता—इसलिए यह मॉडल अनुरोध, टूल परिणाम या सत्र सतह को नहीं बदल सकता, और किसी दूसरे प्लगइन के हॉट पाथ में भाग नहीं लेता।
 
 एकमात्र ज्ञात टकराव होस्ट के client कमांड नामस्थान में है: `/fast` होस्ट कमांड नाम है, और यदि दूसरा प्लगइन भी `fast` नाम की **client** `commandUi` योगदान पंजीकृत करता है, तो स्लैश कमांड मेनू पूरा `/` स्रोत छोड़ सकता है। यह प्लगइन रनटाइम पर नाम बदलकर इसे टाल नहीं सकता। उपाय: दूसरे प्लगइन की `fast` client कमांड बंद/नाम बदलें, या एक प्लगइन हटाएँ। बिना डुप्लिकेट client योगदान के `/fast` और `fast_report` काम करते हैं।
 
@@ -290,12 +290,12 @@ rc.2 का `Session.append` `ignorable` मार्कर या बाहर�
 
 | आयाम | स्थिति |
 |---|---|
-| Harness | DeepSeek Harness `dsh-v0.2.2-rc.4` (2026-11-18 को अनुकूलित): सत्र सतह अब वैकल्पिक `sessionQuery` सेवा से पढ़ी जाती है — पदावनत सिंक्रोनस `Session.eventAt(seq)` एक्सेसर हट गया और उसकी जगह समतुल्य सिंक्रोनस रीड fallback है — और सभी रजिस्ट्रेशन अब एक ही lifecycle effect में रहते हैं जो उन्हें उल्टे क्रम में मुक्त करता है। आंतरिक बदलाव: एक ही लॉग पर मेट्रिक्स बिल्कुल समान रहते हैं। 2026-11-18 को स्थानीय गेट शृंखला (तीन typecheck + 71 टेस्ट) से सत्यापित; compat workflow प्रकाशित pins के साथ profile इंस्टॉल स्मोक दोहराता है। |
+| Harness | DeepSeek Harness `dsh-v0.2.3-alpha.4` (2026-12-05 को अनुकूलित): सत्र सतह अब वैकल्पिक `sessionQuery` सेवा से पढ़ी जाती है — पदावनत सिंक्रोनस `Session.eventAt(seq)` एक्सेसर हट गया और उसकी जगह समतुल्य सिंक्रोनस रीड fallback है — और सभी रजिस्ट्रेशन अब एक ही lifecycle effect में रहते हैं जो उन्हें उल्टे क्रम में मुक्त करता है। आंतरिक बदलाव: एक ही लॉग पर मेट्रिक्स बिल्कुल समान रहते हैं। 2026-12-05 को स्थानीय गेट शृंखला (तीन typecheck + 76 टेस्ट) से सत्यापित; compat workflow प्रकाशित pins के साथ profile इंस्टॉल स्मोक दोहराता है। |
 | Node | `^22.19.0 \|\| >=24.0.0`, केवल ESM (`"type": "module"`)। |
 | प्लेटफ़ॉर्म | जहाँ DSH चलता है (शुद्ध host; कोई नेटवर्क नहीं, कोई ब्राउज़र-आधा नहीं)। |
 | मॉडल | टेक्स्ट मॉडल पर्याप्त है; `fast_report` संरचित JSON लौटाता है और अतिरिक्त मॉडल क्षमता नहीं माँगता। |
 
-peer निर्भरताएँ: `@deepseek-ai/cordis ^4.0.2`, `@deepseek-ai/schemastery ^3.18.4`, और `@deepseek-ai/dsh-session`, `@deepseek-ai/dsh-tools`, `@deepseek-ai/dsh-commands`, `@deepseek-ai/dsh-compaction`, `@deepseek-ai/dsh-session-query`, `@deepseek-ai/dsh-storage-domain` (`>=0.1.2-rc.1 <0.2.0 || >=0.1.5-alpha.1 <0.2.0 || >=0.1.6-0 <0.2.0 || >=0.1.7-0 <0.2.0 || >=0.2.0-0 <0.3.0 || >=0.2.1-0 <0.3.0 || >=0.2.2-0 <0.3.0`; devDependencies `0.2.2-rc.4` पर पिन); `0.1.2-rc.1` पंक्ति रनटाइम पर pre-0.1.5 `header.system` के संरचनात्मक fallback से अभी भी समर्थित है।
+peer निर्भरताएँ: `@deepseek-ai/cordis ^4.0.2`, `@deepseek-ai/schemastery ^3.18.4`, और `@deepseek-ai/dsh-session`, `@deepseek-ai/dsh-tools`, `@deepseek-ai/dsh-commands`, `@deepseek-ai/dsh-compaction`, `@deepseek-ai/dsh-session-query`, `@deepseek-ai/dsh-storage-domain` (`>=0.1.2-rc.1 <0.2.0 || >=0.1.5-alpha.1 <0.2.0 || >=0.1.6-0 <0.2.0 || >=0.1.7-0 <0.2.0 || >=0.2.0-0 <0.3.0 || >=0.2.1-0 <0.3.0 || >=0.2.2-0 <0.3.0 || >=0.2.3-0 <0.3.0-0`; devDependencies `0.2.3-alpha.4` पर पिन); `0.1.2-rc.1` पंक्ति रनटाइम पर pre-0.1.5 `header.system` के संरचनात्मक fallback से अभी भी समर्थित है।
 
 ## इकोसिस्टम और गुणवत्ता
 

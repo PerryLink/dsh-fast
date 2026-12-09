@@ -184,9 +184,13 @@ export function sharesOf(
   }
 }
 
-/** Cache hit rate from aggregate tokens: `cacheRead / (input + cacheRead)`. */
-export function hitRateOf(input: number, cacheRead: number): number | null {
-  const denominator = input + cacheRead
+/**
+ * Cache hit rate from aggregate tokens: `cacheRead / (input + cacheRead +
+ * cacheWrite)` — the same denominator the host's built-in `StatsPills` uses,
+ * where `input` is the uncached input count.
+ */
+export function hitRateOf(input: number, cacheRead: number, cacheWrite = 0): number | null {
+  const denominator = input + cacheRead + cacheWrite
   if (denominator <= 0) return null
   return cacheRead / denominator
 }
@@ -329,7 +333,12 @@ export class FastCollector {
       : systemText === undefined || systemText.length === 0
         ? []
         : [{ name: 'other', text: systemText }]
-    const systemBreakdown = classifySystemSections(sections ?? syntheticSections)
+    // AGENTS.md and the skill catalog never reach `assembly.sections` on 0.2.x:
+    // the host delivers them as `agent-instructions` / `skill-catalog` messages.
+    // Mark those buckets instead of reporting a structural 0 as a measurement.
+    const systemBreakdown = classifySystemSections(sections ?? syntheticSections, {
+      notSeparable: ['agentsMd', 'skills'],
+    })
     return {
       load: {
         kind: state.kind,
@@ -362,7 +371,7 @@ export class FastCollector {
       cacheReadTokens: state.cacheReadTokens,
       cacheWriteTokens: state.cacheWriteTokens,
       outputTokens: state.outputTokens,
-      hitRate: hitRateOf(state.inputTokens, state.cacheReadTokens),
+      hitRate: hitRateOf(state.inputTokens, state.cacheReadTokens, state.cacheWriteTokens),
     }
   }
 
@@ -425,6 +434,7 @@ function emptySnapshot(): FastSnapshot {
         skills: { tokens: 0, chars: 0, share: 0 },
         persona: { tokens: 0, chars: 0, share: 0 },
         other: { tokens: 0, chars: 0, share: 0 },
+        notSeparable: [],
       },
     },
     cache: { inputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0, outputTokens: 0, hitRate: null },

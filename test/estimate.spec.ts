@@ -53,13 +53,15 @@ describe('classifySystemSections', () => {
   it('splits named sections into the persona/skills/agents/other buckets with shares', () => {
     const breakdown = classifySystemSections([
       { name: 'harness:identity', text: 'Identity: DeepSeek Harness.' },
-      { name: 'deployment:persona', text: 'You are precise.' },
+      { name: 'deployment:persona-prefix', text: 'You are precise.' },
+      { name: 'deployment:persona-suffix', text: 'Never guess.' },
       { name: 'skill:read-file', text: 'Use read_file for files.' },
       { name: 'agent-instructions', text: 'Follow AGENTS.md.' },
       { name: 'tool:bash', text: 'Use bash carefully.' },
     ])
-    expect(breakdown.persona.chars).toBe('You are precise.'.length)
-    expect(breakdown.persona.tokens).toBe(Math.ceil('You are precise.'.length / 4))
+    const personaText = 'You are precise.Never guess.'
+    expect(breakdown.persona.chars).toBe(personaText.length)
+    expect(breakdown.persona.tokens).toBe(Math.ceil('You are precise.'.length / 4) + Math.ceil('Never guess.'.length / 4))
     expect(breakdown.skills.chars).toBe('Use read_file for files.'.length)
     expect(breakdown.agentsMd.chars).toBe('Follow AGENTS.md.'.length)
     expect(breakdown.other.chars).toBe('Identity: DeepSeek Harness.'.length + 'Use bash carefully.'.length)
@@ -68,12 +70,37 @@ describe('classifySystemSections', () => {
     expect(breakdown.persona.share).toBeCloseTo(breakdown.persona.tokens / total)
   })
 
+  it('keeps the legacy deployment:persona section name on the persona bucket', () => {
+    const breakdown = classifySystemSections([{ name: 'deployment:persona', text: 'You are precise.' }])
+    expect(breakdown.persona.chars).toBe('You are precise.'.length)
+  })
+
+  it('marks buckets the host delivers outside assembly.sections as not separable', () => {
+    const breakdown = classifySystemSections(
+      [{ name: 'harness:identity', text: 'Identity.' }],
+      { notSeparable: ['agentsMd', 'skills'] },
+    )
+    expect(breakdown.notSeparable).toEqual(['agentsMd', 'skills'])
+    expect(breakdown.agentsMd.tokens).toBe(0)
+    expect(breakdown.skills.tokens).toBe(0)
+  })
+
+  it('does not mark a bucket that still received sections', () => {
+    const breakdown = classifySystemSections(
+      [{ name: 'skill:read-file', text: 'Use read_file.' }],
+      { notSeparable: ['agentsMd', 'skills'] },
+    )
+    expect(breakdown.notSeparable).toEqual(['agentsMd'])
+    expect(breakdown.skills.tokens).toBeGreaterThan(0)
+  })
+
   it('returns all-zero buckets for an empty section list', () => {
     expect(classifySystemSections([])).toEqual({
       agentsMd: { tokens: 0, chars: 0, share: 0 },
       skills: { tokens: 0, chars: 0, share: 0 },
       persona: { tokens: 0, chars: 0, share: 0 },
       other: { tokens: 0, chars: 0, share: 0 },
+      notSeparable: [],
     })
   })
 

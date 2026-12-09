@@ -95,7 +95,8 @@ describe('collector load, spill, and cache', () => {
     expect(snapshot.cache.cacheReadTokens).toBe(200)
     expect(snapshot.cache.cacheWriteTokens).toBe(50)
     expect(snapshot.cache.outputTokens).toBe(100)
-    expect(snapshot.cache.hitRate).toBeCloseTo(0.2)
+    // Denominator is uncached input + cache read + cache write (StatsPills shape).
+    expect(snapshot.cache.hitRate).toBeCloseTo(200 / (800 + 200 + 50))
     expect(snapshot.context.systemTokens).toBe(Math.ceil(SYSTEM_TEXT.length / 4) + 4)
     // 0.1.5-alpha.1 prices the system prompt into the meter surface; dsh-fast subtracts it.
     expect(snapshot.context.surfaceTokens).toBe(300 - snapshot.context.systemTokens)
@@ -228,6 +229,39 @@ describe('collector system-prompt accounting', () => {
     expect(replaced?.text).toBe('Only this section.')
   })
 
+  it('attributes the real persona prefix/suffix sections and marks AGENTS.md/skills unobservable', () => {
+    const session = createDetachedSession(SessionId('collector-real-sections'))
+    const collector = new FastCollector(resolveConfig({}))
+    collector.handleSessionCreated(session)
+    // The 0.2.x host assembles the persona as two named sections.
+    const events = [
+      {
+        type: 'system/message',
+        seq: 1,
+        time: 0,
+        data: {
+          turn: 1,
+          step: 1,
+          message: {
+            id: 'm1',
+            role: 'system',
+            content: [{ type: 'text', text: 'You are precise. ' }, { type: 'text', text: 'Never guess.' }],
+            source: {
+              kind: 'system-prompt',
+              sections: [
+                { name: 'deployment:persona-prefix', state: 'active', order: 0, contentIndex: 0 },
+                { name: 'deployment:persona-suffix', state: 'active', order: 1, contentIndex: 1 },
+              ],
+            },
+          },
+        },
+      },
+    ] as unknown as SessionEvent[]
+    const snapshot = collector.snapshot(session, undefined, undefined, events)
+    expect(snapshot.context.systemBreakdown.persona.chars).toBe('You are precise. Never guess.'.length)
+    expect(snapshot.context.systemBreakdown.notSeparable).toEqual(['agentsMd', 'skills'])
+  })
+
   it('falls back to the legacy header.system string when no system node exists', () => {
     const session = createDetachedSession(SessionId('collector-legacy-system'))
     const collector = new FastCollector(resolveConfig({}))
@@ -351,7 +385,11 @@ describe('pure helpers', () => {
     expect(sharesOf(1_000, 400, 200, 400)).toEqual({ systemShare: 0.4, toolsShare: 0.2, surfaceShare: 0.4 })
     expect(sharesOf(0, 0, 0, 0)).toEqual({ systemShare: 0, toolsShare: 0, surfaceShare: 0 })
     expect(hitRateOf(800, 200)).toBeCloseTo(0.2)
+    // A cache write is part of the denominator: 1000 read of 2000 priced
+    // tokens is 50%, not the 100% the pre-0.2.34 formula reported.
+    expect(hitRateOf(0, 1_000, 1_000)).toBeCloseTo(0.5)
     expect(hitRateOf(0, 0)).toBeNull()
+    expect(hitRateOf(0, 0, 0)).toBeNull()
     expect(hitRateOf(100, 0)).toBe(0)
   })
 })

@@ -27,6 +27,7 @@ function snapshot(): FastSnapshot {
         skills: { tokens: 0, chars: 0, share: 0 },
         persona: { tokens: 100, chars: 400, share: 0.25 },
         other: { tokens: 300, chars: 1_200, share: 0.75 },
+        notSeparable: ['agentsMd', 'skills'],
       },
     },
     cache: { inputTokens: 800, cacheReadTokens: 200, cacheWriteTokens: 50, outputTokens: 100, hitRate: 0.2 },

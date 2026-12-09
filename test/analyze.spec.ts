@@ -28,6 +28,7 @@ function snapshot(overrides: Partial<FastSnapshot> = {}): FastSnapshot {
         skills: { tokens: 0, chars: 0, share: 0 },
         persona: { tokens: 100, chars: 400, share: 0.25 },
         other: { tokens: 300, chars: 1_200, share: 0.75 },
+        notSeparable: ['agentsMd', 'skills'],
       },
     },
     cache: { inputTokens: 800, cacheReadTokens: 200, cacheWriteTokens: 50, outputTokens: 100, hitRate: 0.2 },
@@ -91,6 +92,10 @@ describe('renderFastText', () => {
     expect(text).toContain('## Context volume')
     expect(text).toContain('## LLM cache')
     expect(text).toContain('## Suggestions')
+    // The fixture marks AGENTS.md/skills as outside the system prompt: the
+    // report must say so instead of presenting the structural 0 as a measure.
+    expect(text).toContain('skills: not separable on this host')
+    expect(text).toContain('AGENTS.md: not separable on this host')
   })
 
   it('renders "none" when there are no suggestions', () => {
