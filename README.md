@@ -7,13 +7,13 @@
 
 # dsh-fast
 
-当前版本 `0.2.34`。
+当前版本 `0.2.35`。
 
 **三分钟看清一次会话慢在哪——延迟、上下文预算与缓存命中率，一屏读完。**
 
 面向 DeepSeek Harness 的只读性能诊断插件：只观察会话事件流，不碰模型热路径，把会话加载、spill、compaction、上下文注入与 LLM 缓存的开销拆开给你看。
 
-最近一次核验：DeepSeek Harness `dsh-v0.2.3-alpha.4`（2026-12-05）。
+最近一次核验：DeepSeek Harness `dsh-v0.3.0-alpha.1`（2026-12-12）。
 
 [安装](#三步上手) · [配置](#配置) · [FAQ](#faq) · [简体中文](README.md) · [English](README.en.md) · [Español](README.es.md) · [Português](README.pt.md) · [हिन्दी](README.hi.md)
 
@@ -56,9 +56,9 @@ dsh plugin --profile <name> add dsh-fast
 1. **安装**（两条通道）：
 
    ```sh
-   # git 通道（最新 main；钉版本用 #v0.2.34）
+   # git 通道（最新 main；钉版本用 #v0.2.35）
    dsh plugin --profile web add github:PerryLink/dsh-fast
-   dsh plugin --profile web add github:PerryLink/dsh-fast#v0.2.34
+   dsh plugin --profile web add github:PerryLink/dsh-fast#v0.2.35
    # npm 通道（已发布版本）
    dsh plugin --profile web add dsh-fast
    ```

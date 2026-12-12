@@ -7,13 +7,13 @@
 
 # dsh-fast
 
-Current version `0.2.34`.
+Current version `0.2.35`.
 
 **See where a session actually slowed down—latency, context budget, and cache hit rate on one screen.**
 
 Read-only performance diagnostics for DeepSeek Harness: it watches the session event stream, never the model hot path, and breaks down session load, spill, compaction, context injection, and LLM cache cost.
 
-Last verified on DeepSeek Harness `dsh-v0.2.3-alpha.4` (2026-12-05).
+Last verified on DeepSeek Harness `dsh-v0.3.0-alpha.1` (2026-12-12).
 
 [Install](#three-step-setup) · [Configuration](#configuration) · [FAQ](#faq) · [简体中文](README.md) · [English](README.en.md) · [Español](README.es.md) · [Português](README.pt.md) · [हिन्दी](README.hi.md)
 
@@ -52,9 +52,9 @@ dsh plugin --profile <name> add dsh-fast
 1. **Install** (two channels):
 
    ```sh
-   # git channel (latest main; pin a version with #v0.2.34)
+   # git channel (latest main; pin a version with #v0.2.35)
    dsh plugin --profile web add github:PerryLink/dsh-fast
-   dsh plugin --profile web add github:PerryLink/dsh-fast#v0.2.34
+   dsh plugin --profile web add github:PerryLink/dsh-fast#v0.2.35
    # npm channel (published version)
    dsh plugin --profile web add dsh-fast
    ```

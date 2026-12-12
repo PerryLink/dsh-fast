@@ -4,12 +4,14 @@
  * dsh-storage-domain facility) rooted in a per-mount temp directory, the REAL
  * commands and tools registries (SystemPrompt/ToolRuntime/CommandRuntime), the
  * REAL `SessionProjection` registry, and the REAL `TokenMeter` from the
- * 0.2.3-alpha.4 peers. Nothing here is a hand-written mock of a service.
+ * 0.3.0-alpha.1 peers. Nothing here is a hand-written mock of a service.
  *
- * On 0.2.3-alpha.4 `ctx.sessions.create` and `Session.create` are gone; the
+ * On 0.3.0-alpha.1 `ctx.sessions.create` and `Session.create` are gone; the
  * helpers below build the same synchronous fixture objects from
  * `ArraySessionData` + `checkSessionLog` + `buildSessionHeader` and publish
  * live Sessions through `ctx.sessions.prepare` + `enter` + `announce`.
+ * `ArraySessionData` also binds the `sessionData` service that creates it, so
+ * every base mounts a provider first and every constructor call passes it.
  * @module dsh-fast/test/harness
  */
 
@@ -18,7 +20,8 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import SessionStore, { Session as DetachedSession } from '@deepseek-ai/dsh-session-store'
-import { ArraySessionData } from '@deepseek-ai/dsh-session-data'
+import { ArraySessionData, type SessionDataService } from '@deepseek-ai/dsh-session-data'
+import PersistedSessionDataService from '@deepseek-ai/dsh-session-data-persisted'
 import {
   buildSessionHeader,
   checkSessionLog,
@@ -74,14 +77,30 @@ export interface LiveSessionOptions {
  * @returns the entered and announced Session.
  */
 export function createLiveSession(ctx: Context, id: SessionId, options: LiveSessionOptions = {}): Session {
+  const sessionData = ctx.get('sessionData')
+  if (sessionData === undefined) {
+    throw new Error('harness: createLiveSession requires the sessionData service (mount PersistedSessionDataService first)')
+  }
   const header = options.header ?? buildSessionHeader(id, options.meta)
-  const data = new ArraySessionData(checkSessionLog(id, header, options.seed, options.inheritedEventCount, 'snapshot'))
+  const data = new ArraySessionData(checkSessionLog(id, header, options.seed, options.inheritedEventCount, 'snapshot'), sessionData)
   const session = ctx.sessions.prepare(data, { mode: 'create' })
   ctx.effect(function* () {
     yield ctx.sessions.enter(session)
     ctx.sessions.announce(session)
   }, 'test: createLiveSession')
   return session
+}
+
+/**
+ * Store-less context owning the `sessionData` service detached sessions bind.
+ * A detached Session needs the binding, not a mounted store or persistence.
+ */
+let detachedSessionData: SessionDataService | undefined
+
+/** The `sessionData` service detached sessions bind (created once per module). */
+function detachedDataService(): SessionDataService {
+  detachedSessionData ??= new PersistedSessionDataService(new Context())
+  return detachedSessionData
 }
 
 /**
@@ -92,7 +111,7 @@ export function createLiveSession(ctx: Context, id: SessionId, options: LiveSess
  * @returns the detached Session.
  */
 export function createDetachedSession(id: SessionId, seed?: readonly SessionEvent[]): Session {
-  const data = new ArraySessionData(checkSessionLog(id, buildSessionHeader(id), seed, undefined, 'snapshot'))
+  const data = new ArraySessionData(checkSessionLog(id, buildSessionHeader(id), seed, undefined, 'snapshot'), detachedDataService())
   return DetachedSession.fromData(data, { mode: 'create' })
 }
 
@@ -113,13 +132,16 @@ export async function mountBase(
 ): Promise<BaseHarness> {
   const ctx = new Context()
   await ctx.plugin(SessionStore)
+  // 0.3: SessionStore registers its kernel states on `sessionData` and
+  // `ArraySessionData` binds the creating service; mount the provider first.
+  await ctx.plugin(PersistedSessionDataService)
   const session = createLiveSession(ctx, SessionId(sessionId))
   await ctx.plugin(Storage)
   const root = await mkdtemp(path.join(tmpdir(), 'fast-test-'))
   await ctx.plugin({ apply: jsonApply, Config: jsonConfig, inject: ['storage'] }, { root })
   await ctx.plugin({ apply: domainApply, Config: domainConfig, inject: ['storage'] }, { backend: 'json' })
-  // SystemPrompt injects `sessionProjections` on 0.2.3-alpha.4, so the registry
-  // must be mounted before it; TokenMeter uses the same registry.
+  // SystemPrompt injects `sessionProjections`, so the registry must be mounted
+  // before it; TokenMeter uses the same registry.
   await ctx.plugin(SessionProjection)
   if (options.withSystemPrompt !== false) await ctx.plugin(SystemPrompt, { personaPrefix: '' })
   await ctx.plugin(ToolRuntime)

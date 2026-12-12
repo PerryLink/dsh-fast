@@ -11,7 +11,7 @@
 
 DeepSeek Harness के लिए केवल-पढ़ने योग्य प्रदर्शन निदान: सत्र घटना-धारा को देखता है, मॉडल के हॉट पाथ को कभी नहीं, और सत्र लोड, spill, compaction, संदर्भ इंजेक्शन तथा LLM कैश की लागत अलग-अलग दिखाता है।
 
-अंतिम सत्यापन: DeepSeek Harness `dsh-v0.2.3-alpha.4` (2026-12-05).
+अंतिम सत्यापन: DeepSeek Harness `dsh-v0.3.0-alpha.1` (2026-12-12).
 
 [इंस्टॉल](#तीन-चरणों-में-शुरुआत) · [कॉन्फ़िगरेशन](#कॉन्फ़िगरेशन) · [FAQ](#faq) · [简体中文](README.md) · [English](README.en.md) · [Español](README.es.md) · [Português](README.pt.md) · [हिन्दी](README.hi.md)
 
@@ -54,9 +54,9 @@ dsh plugin --profile <name> add dsh-fast
 1. **इंस्टॉल** (दो चैनल):
 
    ```sh
-   # git चैनल (नवीनतम main; #v0.2.34 से वर्शन पिन करें)
+   # git चैनल (नवीनतम main; #v0.2.35 से वर्शन पिन करें)
    dsh plugin --profile web add github:PerryLink/dsh-fast
-   dsh plugin --profile web add github:PerryLink/dsh-fast#v0.2.34
+   dsh plugin --profile web add github:PerryLink/dsh-fast#v0.2.35
    # npm चैनल (प्रकाशित वर्शन)
    dsh plugin --profile web add dsh-fast
    ```

@@ -11,7 +11,7 @@
 
 Diagnóstico de rendimiento de solo lectura para DeepSeek Harness: observa el flujo de eventos de sesión, nunca la ruta caliente del modelo, y desglosa carga de sesión, spill, compactación, inyección de contexto y coste de la caché LLM.
 
-Última verificación: DeepSeek Harness `dsh-v0.2.3-alpha.4` (2026-12-05).
+Última verificación: DeepSeek Harness `dsh-v0.3.0-alpha.1` (2026-12-12).
 
 [Instalar](#instalación-en-tres-pasos) · [Configuración](#configuración) · [FAQ](#faq) · [简体中文](README.md) · [English](README.en.md) · [Español](README.es.md) · [Português](README.pt.md) · [हिन्दी](README.hi.md)
 
@@ -54,9 +54,9 @@ dsh plugin --profile <name> add dsh-fast
 1. **Instalar** (dos canales):
 
    ```sh
-   # canal git (último main; fija una versión con #v0.2.34)
+   # canal git (último main; fija una versión con #v0.2.35)
    dsh plugin --profile web add github:PerryLink/dsh-fast
-   dsh plugin --profile web add github:PerryLink/dsh-fast#v0.2.34
+   dsh plugin --profile web add github:PerryLink/dsh-fast#v0.2.35
    # canal npm (versión publicada)
    dsh plugin --profile web add dsh-fast
    ```

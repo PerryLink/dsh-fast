@@ -32,11 +32,14 @@ const configPath = resolve(configArgument)
 // composition works with config files written anywhere (e.g. a temp dir).
 const configRequire = createRequire(resolve(import.meta.dirname, '../package.json'))
 
-// 0.2.3-alpha.4 removed `ctx.sessions.create`: build array-backed data and
-// publish it through prepare/enter/announce inside one effect. Synchronous and
-// store-owned, which is what the composition needs for /fast.
+// 0.3.0-alpha.1 removed `ctx.sessions.create`: build array-backed data, bound to
+// the mounted `sessionData` service, and publish it through
+// prepare/enter/announce inside one effect. Synchronous and store-owned, which
+// is what the composition needs for /fast.
 function createLiveSession(context, id) {
-  const data = new ArraySessionData(checkSessionLog(id, buildSessionHeader(id), undefined, undefined, 'snapshot'))
+  const sessionData = context.get('sessionData')
+  if (sessionData === undefined) throw new Error('Loader composition: sessionData service is missing')
+  const data = new ArraySessionData(checkSessionLog(id, buildSessionHeader(id), undefined, undefined, 'snapshot'), sessionData)
   const session = context.sessions.prepare(data, { mode: 'create' })
   context.effect(function* () {
     yield context.sessions.enter(session)

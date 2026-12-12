@@ -79,6 +79,8 @@ beforeAll(() => {
 }, 120_000)
 
 describe('Loader composition (built entry)', () => {
+  // Each case boots an independent plain-Node Loader process; under CI load the
+  // subprocess boots (3 per case on the negative suite) exceed the 20s default.
   it('mounts the plugin and serves /fast through the real storage seam', () => {
     const configPath = join(temporaryRoot, 'valid.yml')
     writeFileSync(configPath, configFor(pathToFileURL(builtEntry).href))
@@ -89,7 +91,7 @@ describe('Loader composition (built entry)', () => {
     const summary = JSON.parse(marker![1]!) as { tools: string[]; command: string }
     expect(summary.tools).toContain('fast_report')
     expect(summary.command).toContain('dsh-fast')
-  })
+  }, 60_000)
 
   it('rejects invalid config through the Loader for the expected reason', () => {
     const entryUrl = pathToFileURL(builtEntry).href
@@ -105,7 +107,7 @@ describe('Loader composition (built entry)', () => {
       expect(evidence.status, `invalid config unexpectedly mounted:\n${entry.lines.join('\n')}`).not.toBe(0)
       expect(evidence.stderr, `failed for the wrong reason:\n${evidence.stderr}`).toMatch(entry.reason)
     }
-  })
+  }, 90_000)
 
   it('rejects a default export through the Loader with the missing-inject reason', () => {
     const wrapper = join(temporaryRoot, 'default-export.mjs')
@@ -120,7 +122,7 @@ describe('Loader composition (built entry)', () => {
     const evidence = runRunner(configPath)
     expect(evidence.status).not.toBe(0)
     expect(evidence.stderr, `failed for the wrong reason:\n${evidence.stderr}`).toMatch(/without inject/u)
-  })
+  }, 60_000)
 })
 
 afterAll(() => {
