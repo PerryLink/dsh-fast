@@ -1,13 +1,12 @@
 <div align="center">
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/PerryLink/dsh-fast/main/docs/assets/dsh-fast-hero-zh-dark.webp">
-  <img src="https://raw.githubusercontent.com/PerryLink/dsh-fast/main/docs/assets/dsh-fast-hero-zh-light.webp" width="100%" alt="dsh-fast：一条 /fast 读完会话加载、溢出命中、压缩次数、上下文预算与 LLM 缓存命中率（真实字段，示例数值）">
-</picture>
+<img src="https://raw.githubusercontent.com/PerryLink/dsh-fast/main/docs/assets/dsh-fast-tool-card-2026-12-13.png" width="100%" alt="dsh-fast 真实工具结果卡片：DeepSeek Harness Web UI 中 fast_report 工具调用展开后的输入参数与真实输出">
+
+<sub>真实截图（2026-12-13，DSH <code>dsh-v0.3.0-rc.1</code>）：Web UI 对 <code>fast_report</code> 工具结果的真实渲染——会话加载 1 ms、检测到 1 次溢出（启发式）、1 次自动压缩（影子 18200 tokens），以及 LLM 缓存块（input 41200、cache read 148600、命中率 77%）。该工具没有入参，报告输入是按真实会话事件形状构造的状态并交给插件真实监听器折叠；输出是工具真实 render 文本，非示意图。</sub>
 
 # dsh-fast
 
-当前版本 `0.2.38`。
+当前版本 `0.2.39`。
 
 **三分钟看清一次会话慢在哪——延迟、上下文预算与缓存命中率，一屏读完。**
 
@@ -320,6 +319,8 @@ pnpm run verify:self-contained && pnpm run verify:artifacts
 node scripts/check-readme-sync.mjs
 pnpm pack
 ```
+
+README 的 hero 已换成**真实工具结果截图** <code>docs/assets/dsh-fast-tool-card-2026-12-13.png</code>：会话 fixture 由工具的真实输出经 <code>make-session.mjs</code> 构造并通过宿主 v4 读取器校验，再由隔离 <code>DSH_HOME</code> 中的 DSH <code>dsh-v0.3.0-rc.1</code> Web UI 渲染、Playwright 以 1440×900 截图（2026-12-13；采集管线见 <a href="https://github.com/PerryLink/deepseek-community-hub/blob/main/00-live/fleet-2026-12-13/assets/toolview-capture/README.md"><code>00-live/fleet-2026-12-13/assets/toolview-capture/README.md</code></a>）。输入构造依据记录在 <code>capture.json</code> 的 <code>input_constructed</code>/<code>input_construction</code> 字段；旧的可视素材（原 hero、结构图、演示 GIF）保留在 <code>docs/assets/</code> 供外链使用。
 
 配图由 [`scripts/gen-readme-assets.py`](scripts/gen-readme-assets.py) 程序化生成（Pillow 画 hero 位图，结构图手写 SVG），输出 `docs/assets/dsh-fast-hero-{zh,en}-{light,dark}.webp` 与 `docs/assets/dsh-fast-flow-v5-{light,dark}.svg`，可重复执行。旧的单版 `docs/assets/dsh-fast-flow.svg`、`dsh-fast-flow-{light,dark}.svg`、`dsh-fast-hero.png` 与 `dsh-fast-demo.*` 保留在原处以防外链失效，README 不再引用。
 

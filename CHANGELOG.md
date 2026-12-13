@@ -6,6 +6,12 @@
 
 - Docs: the Spanish, Portuguese and Hindi READMEs now state the current version (`0.2.38`) like the Chinese and English ones; the sync gate checked sections and install commands but not the version line, so the three translations had drifted without a line at all. Docs only, no API change.
 
+## [0.2.39] - 2026-12-13
+
+### Changed
+
+- Docs: the five-language README hero is now a **real tool-result-card screenshot** instead of an illustrative banner — `docs/assets/dsh-fast-tool-card-2026-12-13.png`, captured with Playwright from the live DeepSeek Harness `dsh-v0.3.0-rc.1` Web UI rendering a fixture session whose tool result is this plugin's genuine `fast_report` output: session load 1 ms, 1 detected spilled result (documented heuristic), 1 automatic compaction with 18200 shadowed tokens, the context volume split (system prompt vs tool schemas) and the LLM cache block (input 41200, cache read 148600, cache write 2100, output 3150, hit rate 77%). `fast_report` takes no arguments, so the report input is a constructed real session state folded by the plugin's real session/event listeners; the output is the real render text. `capture.json` and `screenshots.json` record the capture as `real: true` with the session fixture, generation command, selectors, assertions, sha256 and the `input_constructed` basis. README version lines synced to 0.2.39. Generated banner/flow/demo images stay in docs/assets. No code/API change.
+
 ## [0.2.38] - 2026-12-13
 
 ### Changed

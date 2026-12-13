@@ -1,13 +1,12 @@
 <div align="center">
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/PerryLink/dsh-fast/main/docs/assets/dsh-fast-hero-en-dark.webp">
-  <img src="https://raw.githubusercontent.com/PerryLink/dsh-fast/main/docs/assets/dsh-fast-hero-en-light.webp" width="100%" alt="dsh-fast: एक ही /fast रिपोर्ट सत्र लोड, spill हिट, compaction, संदर्भ बजट का बँटवारा और LLM कैश हिट दर दिखाती है (वास्तविक फ़ील्ड, उदाहरण मान)">
-</picture>
+<img src="https://raw.githubusercontent.com/PerryLink/dsh-fast/main/docs/assets/dsh-fast-tool-card-2026-12-13.png" width="100%" alt="dsh-fast का वास्तविक टूल-परिणाम कार्ड: DeepSeek Harness Web UI में fast_report कॉल खुला हुआ, उसके इनपुट आर्ग्युमेंट और टूल का वास्तविक आउटपुट">
+
+<sub>वास्तविक स्क्रीनशॉट (2026-12-13, DSH <code>dsh-v0.3.0-rc.1</code>): Web UI <code>fast_report</code> टूल-परिणाम रेंडर करता है — सत्र लोड 1 ms, 1 स्पिल परिणाम (heuristic), 18200 shadowed tokens के साथ 1 स्वचालित संपीड़न, और LLM कैश ब्लॉक (input 41200, cache read 148600, hit rate 77%)। इस टूल में कोई आर्ग्युमेंट नहीं है, इसलिए रिपोर्ट का इनपुट वास्तविक सत्र-इवेंट आकार में बनाया गया स्टेट है जिसे प्लगइन के वास्तविक लिसनर फोल्ड करते हैं; आउटपुट टूल का वास्तविक render टेक्स्ट है, कोई mockup नहीं।</sub>
 
 # dsh-fast
 
-वर्तमान संस्करण `0.2.38`।
+वर्तमान संस्करण `0.2.39`।
 
 **एक ही स्क्रीन में देखें कि कोई सत्र कहाँ धीमा पड़ा—विलंबता, संदर्भ बजट और कैश हिट दर।**
 
@@ -320,6 +319,8 @@ pnpm run verify:self-contained && pnpm run verify:artifacts
 node scripts/check-readme-sync.mjs
 pnpm pack
 ```
+
+README का hero अब **वास्तविक टूल-परिणाम स्क्रीनशॉट** है, <code>docs/assets/dsh-fast-tool-card-2026-12-13.png</code>: सत्र fixture टूल के वास्तविक आउटपुट से <code>make-session.mjs</code> द्वारा बनाया गया, होस्ट के v4 रीडर से सत्यापित, अलग <code>DSH_HOME</code> में DSH <code>dsh-v0.3.0-rc.1</code> Web UI द्वारा रेंडर और Playwright से 1440×900 पर कैप्चर किया गया (2026-12-13; कैप्चर पाइपलाइन: <a href="https://github.com/PerryLink/deepseek-community-hub/blob/main/00-live/fleet-2026-12-13/assets/toolview-capture/README.md"><code>00-live/fleet-2026-12-13/assets/toolview-capture/README.md</code></a>)। निर्मित इनपुट का आधार <code>capture.json</code> के <code>input_constructed</code>/<code>input_construction</code> फ़ील्ड में दर्ज है; पुराने प्रोग्रामेटिक hero, फ़्लो डायग्राम और डेमो चित्र बाहरी लिंक के लिए <code>docs/assets/</code> में बने रहते हैं।
 
 README की छवियाँ [`scripts/gen-readme-assets.py`](scripts/gen-readme-assets.py) से बनती हैं (hero रास्टर Pillow से, संरचना-चित्र हाथ से लिखे SVG से); यह `docs/assets/dsh-fast-hero-{zh,en}-{light,dark}.webp` और `docs/assets/dsh-fast-flow-v5-{light,dark}.svg` लिखता है और idempotent है। पुराने एक-थीम `docs/assets/dsh-fast-flow.svg`, `dsh-fast-flow-{light,dark}.svg`, `dsh-fast-hero.png` और `dsh-fast-demo.*` बाहरी लिंक के 404 से बचने के लिए वहीं रखे गए हैं; README अब उन्हें संदर्भित नहीं करते।
 

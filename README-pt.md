@@ -1,13 +1,12 @@
 <div align="center">
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/PerryLink/dsh-fast/main/docs/assets/dsh-fast-hero-en-dark.webp">
-  <img src="https://raw.githubusercontent.com/PerryLink/dsh-fast/main/docs/assets/dsh-fast-hero-en-light.webp" width="100%" alt="dsh-fast: um único /fast mostra a carga da sessão, os spill hits, as compactações, a divisão do orçamento de contexto e o acerto do cache LLM (campos reais, valores de exemplo)">
-</picture>
+<img src="https://raw.githubusercontent.com/PerryLink/dsh-fast/main/docs/assets/dsh-fast-tool-card-2026-12-13.png" width="100%" alt="Cartão real do resultado de dsh-fast: a chamada fast_report expandida na interface web do DeepSeek Harness, com os argumentos de entrada e a saída real">
+
+<sub>Captura real (2026-12-13, DSH <code>dsh-v0.3.0-rc.1</code>): a interface web renderiza o resultado de <code>fast_report</code> — carga da sessão 1 ms, 1 resultado transbordado detetado (heurístico), 1 compactação automática com 18200 tokens sombreados e o bloco de cache LLM (input 41200, cache read 148600, taxa de acerto 77%). A ferramenta não recebe argumentos, pelo que a entrada do relatório é um estado de sessão construído e passado pelos listeners reais do plugin; a saída é o texto render genuíno da ferramenta, não um mockup.</sub>
 
 # dsh-fast
 
-Versão atual `0.2.38`.
+Versão atual `0.2.39`.
 
 **Descubra onde uma sessão desacelerou—latência, orçamento de contexto e taxa de acertos do cache em uma única tela.**
 
@@ -320,6 +319,8 @@ pnpm run verify:self-contained && pnpm run verify:artifacts
 node scripts/check-readme-sync.mjs
 pnpm pack
 ```
+
+O hero do README é agora uma **captura real do cartão de resultado da ferramenta**, <code>docs/assets/dsh-fast-tool-card-2026-12-13.png</code>: a sessão fixture é construída a partir da saída real da ferramenta com <code>make-session.mjs</code>, validada pelo leitor v4 do host, renderizada pela interface web do DSH <code>dsh-v0.3.0-rc.1</code> num <code>DSH_HOME</code> isolado e capturada com Playwright a 1440×900 (2026-12-13; pipeline de captura: <a href="https://github.com/PerryLink/deepseek-community-hub/blob/main/00-live/fleet-2026-12-13/assets/toolview-capture/README.md"><code>00-live/fleet-2026-12-13/assets/toolview-capture/README.md</code></a>). A base da entrada construída fica registada em <code>capture.json</code> em <code>input_constructed</code>/<code>input_construction</code>; os banners hero antigos gerados, o diagrama de fluxo e as imagens de demonstração permanecem em <code>docs/assets/</code> para ligações externas.
 
 As imagens do README são geradas por [`scripts/gen-readme-assets.py`](scripts/gen-readme-assets.py) (Pillow para os heroes rasterizados, SVG escrito à mão para o diagrama); ele escreve `docs/assets/dsh-fast-hero-{zh,en}-{light,dark}.webp` e `docs/assets/dsh-fast-flow-v5-{light,dark}.svg` e é idempotente. Os antigos `docs/assets/dsh-fast-flow.svg` de tema único, `dsh-fast-flow-{light,dark}.svg`, `dsh-fast-hero.png` e `dsh-fast-demo.*` ficam no lugar para que links externos não retornem 404; os READMEs não os referenciam mais.
 

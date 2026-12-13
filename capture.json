@@ -14,5 +14,48 @@
     "gifSeconds": 4
   },
   "illustrative": true,
-  "illustrativeNote": "Images are illustrative mockups rendered from real command output, not screenshots."
+  "illustrativeNote": "Images under docs/assets labelled illustrative are mockups rendered from real command output. The hero image is now a REAL tool-result-card screenshot captured by the toolview pipeline (00-live/fleet-2026-12-13/assets/toolview-capture/README.md): a fixture session built from the tool's real output, rendered by the live DSH v0.3.0-rc.1 Web UI and captured with Playwright.",
+  "realCaptures": [
+    {
+      "path": "docs/assets/dsh-fast-tool-card-2026-12-13.png",
+      "kind": "tool-result-card",
+      "real": true,
+      "illustrative": false,
+      "dsh_version": "dsh-v0.3.0-rc.1",
+      "captured_at": "2026-12-13T14:06:42.353Z",
+      "viewport": "1440x900",
+      "browser": "Chromium headless 149.0.7827.55 via Playwright 1.61.1 (--no-sandbox)",
+      "session_id": "toolview-dsh-fast-20261213",
+      "session_fixture": "00-live/fleet-2026-12-13/assets/toolview-capture/fixtures-v/toolview-dsh-fast-20261213/session.v4.jsonl",
+      "session_fixture_sha256": "4cb94701930b2ce9ac1985c4c3f538ea8623a63a1c21de83184615febbd0fc59",
+      "tool": "fast_report",
+      "spec_fixture": "00-live/fleet-2026-12-13/assets/toolview-capture/fixtures-v/fixtures/spec-dsh-fast.json",
+      "input_constructed": true,
+      "input_construction": "no samples/quickstart in this repo: the tool takes no arguments, so the report input is a synthetic but real DSH session state built through the host harness — the real SystemPrompt assembly as the system message, one request envelope with four tool schemas, one assistant message carrying cache usage, one spilled tool result and one automatic compaction — appended through the real Session object and folded by the plugin’s real session/event listeners; the output is the genuine render() text materialized by the host tools pipeline.",
+      "session_builder": "make-session.mjs (validate via shipped v4 reader restoreReleasedV4Artifact, then write session.v4.jsonl under an isolated DSH_HOME)",
+      "generation_command": "DSH_HOME=<isolated> dsh web --no-open --port <p>  # then node fixtures-v/scripts/capture-real-v4.mjs <token-url-file> toolview-dsh-fast-20261213 fast_report docs/assets/dsh-fast-tool-card-2026-12-13.png capture-facts.json",
+      "pipeline_doc": "00-live/fleet-2026-12-13/assets/toolview-capture/README.md",
+      "selectors": {
+        "tool_card": "[data-tool=\"fast_report\"]",
+        "card_state_ok": "[data-tool=\"fast_report\"][data-state=\"ok\"]",
+        "expand_turn_process": "button[data-turn-process]",
+        "expand_tool_group": "button[data-process-activity]",
+        "expand_card": "[data-tool=\"fast_report\"] [data-disclosure-row]"
+      },
+      "assertions": [
+        "the fixture session declares exactly 1 real tool call; the capture targets its single [data-tool=\"fast_report\"] card",
+        "card data-state == \"ok\"; the turn activity group \"tools\" (\"已调用工具\") is expanded",
+        "card innerText contains \"fast_report\" and the report header \"dsh-fast 0.2.39 — performance report\" with \"session: toolview-dsh-fast-20261213\"",
+        "card innerText shows \"detected spilled results: 1 (heuristic)\" and \"count: 1 (manual: 0, automatic: 1)\"",
+        "the full render text also carries \"shadowed tokens: 18200\", \"hit rate: 77%\" and the context/system breakdown",
+        "the report input is a constructed real session state (host SystemPrompt assembly + request envelope + cache usage + spilled result + compaction) fed through the plugin's real session/event listeners; output is the real render text",
+        "zero page errors; viewport 1440x900; PNG ≤ 400 KB"
+      ],
+      "image_sha256": "4699f6bfbe11bdb2b8774f4607e50450b8dc0e798fd9e83a2ff6b3eba0601583",
+      "image_bytes": 92563,
+      "alt": "dsh-fast real tool-result card: the fast_report call expanded in the DeepSeek Harness Web UI, showing its input arguments and the tool's real output",
+      "caption": "Real screenshot: the DSH v0.3.0-rc.1 Web UI rendering the fast_report tool result from a fixture session — the plugin's real report: session load 1 ms, 1 detected spilled result (documented heuristic), 1 automatic compaction with 18200 shadowed tokens, context volume split between the system prompt and the tool schemas, and the LLM cache block (input 41200, cache read 148600, cache write 2100, output 3150, hit rate 77%). The tool takes no arguments; its report input is a constructed session state folded by the plugin's real listeners, and the output is the genuine render text. Not a mockup."
+    }
+  ],
+  "heroRealCapture": "docs/assets/dsh-fast-tool-card-2026-12-13.png"
 }
