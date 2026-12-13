@@ -7,6 +7,8 @@
 
 # dsh-fast
 
+Versión actual `0.2.38`.
+
 **Descubre en qué se frenó una sesión—latencia, presupuesto de contexto y tasa de aciertos de caché en una sola pantalla.**
 
 Diagnóstico de rendimiento de solo lectura para DeepSeek Harness: observa el flujo de eventos de sesión, nunca la ruta caliente del modelo, y desglosa carga de sesión, spill, compactación, inyección de contexto y coste de la caché LLM.
