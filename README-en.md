@@ -7,7 +7,7 @@
 
 # dsh-fast
 
-Current version `0.2.37`.
+Current version `0.2.38`.
 
 **See where a session actually slowed down—latency, context budget, and cache hit rate on one screen.**
 
@@ -115,9 +115,9 @@ Every PerryLink plugin can be browsed in the built-in DSH Desktop market: **Mark
 
 ### Examples
 
-![dsh-fast: real terminal run](https://raw.githubusercontent.com/PerryLink/dsh-fast/main/docs/assets/dsh-fast-demo.gif)
+![dsh-fast: illustrative terminal-output render](https://raw.githubusercontent.com/PerryLink/dsh-fast/main/docs/assets/dsh-fast-demo.gif)
 
-*Animated replay of a real run recorded in this repository.*
+*Illustrative mockup: animated frames rendered from the real command output in this repository (not a screenshot).*
 
 These are the plugin's real entry points; install once, then call one.
 
