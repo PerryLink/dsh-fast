@@ -6,7 +6,7 @@
 
 # dsh-fast
 
-Versão atual `0.2.39`.
+Versão atual `0.2.40`.
 
 **Descubra onde uma sessão desacelerou—latência, orçamento de contexto e taxa de acertos do cache em uma única tela.**
 
@@ -283,7 +283,7 @@ O `dsh-fast` consome apenas seams públicos: eventos `session/*` e `agent/*`, o 
 
 ## Interoperabilidade com outros plugins DSH
 
-Este README mira o DeepSeek Harness `dsh-v0.2.3-alpha.4`（2026-12-05）；`0.2.3-alpha.4` (ver Compatibilidade para o intervalo suportado). Este plugin registra exatamente um comando (`/fast`), uma ferramenta (`fast_report`), três listeners somente leitura (`session/created`, `session/event`, `session/disposed`) e um domínio de armazenamento `dsh_fast`: não fornece serviços, não registra slots client, não registra rotas `webServer` e não escuta nenhum waterfall; portanto não pode reescrever a requisição do modelo, os resultados de ferramentas ou a superfície da sessão, e não participa do caminho quente de nenhum outro plugin.
+Este README mira o DeepSeek Harness `dsh-v0.3.0-rc.1`（2026-12-12）；`0.3.0-rc.1` (ver Compatibilidade para o intervalo suportado). Este plugin registra exatamente um comando (`/fast`), uma ferramenta (`fast_report`), três listeners somente leitura (`session/created`, `session/event`, `session/disposed`) e um domínio de armazenamento `dsh_fast`: não fornece serviços, não registra slots client, não registra rotas `webServer` e não escuta nenhum waterfall; portanto não pode reescrever a requisição do modelo, os resultados de ferramentas ou a superfície da sessão, e não participa do caminho quente de nenhum outro plugin.
 
 O único conflito conhecido está no namespace client do host: `/fast` é um nome de comando do host e, se outro plugin registrar uma contribuição **client** `commandUi` chamada `fast`, o menu de comandos pode perder toda a fonte `/`. Este plugin não consegue renomear em runtime para evitar isso. Solução: desative/renomeie o comando client `fast` do outro plugin, ou remova um dos plugins. `/fast` e `fast_report` continuam funcionando sem uma contribuição client duplicada.
 
@@ -291,12 +291,12 @@ O único conflito conhecido está no namespace client do host: `/fast` é um nom
 
 | Dimensão | Estado |
 |---|---|
-| Harness | DeepSeek Harness `dsh-v0.2.3-alpha.4` (adaptado em 2026-12-05): a superfície da sessão é lida pelo serviço opcional `sessionQuery` — o acessor síncrono obsoleto `Session.eventAt(seq)` sai de cena, com uma leitura síncrona equivalente como fallback — e todos os registros agora vivem em um único efeito de ciclo de vida que os libera em ordem inversa. Mudança interna: as métricas são idênticas para o mesmo log. Verificado em 2026-12-05 com a cadeia de portas local (typecheck triplo + 76 testes); o workflow compat repete o smoke de instalação de profile com os pins publicados. |
+| Harness | DeepSeek Harness `dsh-v0.3.0-rc.1` (adaptado em 2026-12-12): a superfície da sessão é lida pelo serviço opcional `sessionQuery` — o acessor síncrono obsoleto `Session.eventAt(seq)` sai de cena, com uma leitura síncrona equivalente como fallback — e todos os registros agora vivem em um único efeito de ciclo de vida que os libera em ordem inversa. Mudança interna: as métricas são idênticas para o mesmo log. Verificado em 2026-12-12 com a cadeia de portas local (typecheck triplo + 76 testes); o workflow compat repete o smoke de instalação de profile com os pins publicados. |
 | Node | `^22.19.0 \|\| >=24.0.0`, somente ESM (`"type": "module"`). |
 | Plataforma | Onde o DSH rodar (host puro; sem rede, sem metade de navegador). |
 | Modelo | Um modelo de texto basta; `fast_report` devolve JSON estruturado e não exige capacidades extras. |
 
-Dependências peer: `@deepseek-ai/cordis ^4.0.2`, `@deepseek-ai/schemastery ^3.18.4`, e `@deepseek-ai/dsh-session`, `@deepseek-ai/dsh-tools`, `@deepseek-ai/dsh-commands`, `@deepseek-ai/dsh-compaction`, `@deepseek-ai/dsh-session-query`, `@deepseek-ai/dsh-storage-domain` em `>=0.1.2-rc.1 <0.2.0 || >=0.1.5-alpha.1 <0.2.0 || >=0.1.6-0 <0.2.0 || >=0.1.7-0 <0.2.0 || >=0.2.0-0 <0.3.0 || >=0.2.1-0 <0.3.0 || >=0.2.2-0 <0.3.0 || >=0.2.3-0 <0.3.0-0` (devDependencies fixam `0.2.3-alpha.4`); a linha `0.1.2-rc.1` continua suportada em execução por um fallback estrutural ao `header.system` anterior ao 0.1.5.
+Dependências peer: `@deepseek-ai/cordis ^4.0.5-alpha.1 || ~4.2.0-alpha.3`, `@deepseek-ai/schemastery ^3.18.4 || ~3.20.0-alpha.3`, e `@deepseek-ai/dsh-session`, `@deepseek-ai/dsh-tools`, `@deepseek-ai/dsh-commands`, `@deepseek-ai/dsh-compaction`, `@deepseek-ai/dsh-session-query`, `@deepseek-ai/dsh-storage-domain` em `>=0.1.2-rc.1 <0.2.0 || >=0.1.5-alpha.1 <0.2.0 || >=0.1.6-0 <0.2.0 || >=0.1.7-0 <0.2.0 || >=0.2.0-0 <0.4.0-0 || >=0.2.1-0 <0.4.0-0 || >=0.2.2-0 <0.4.0-0 || >=0.2.3-0 <0.4.0-0 || >=0.3.0-0 <0.4.0-0` (devDependencies fixam `0.3.0-rc.1`); a linha `0.1.2-rc.1` continua suportada em execução por um fallback estrutural ao `header.system` anterior ao 0.1.5.
 
 ## Ecossistema e qualidade
 

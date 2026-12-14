@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [0.2.40] - 2026-12-15
+
+### Fixed
+
+- Documentation, DSH 0.3.x engine/peer alignment, and audit follow-up for the 2026-12-14 review.
+
 ### Fixed
 
 - Docs: the Spanish, Portuguese and Hindi READMEs now state the current version (`0.2.38`) like the Chinese and English ones; the sync gate checked sections and install commands but not the version line, so the three translations had drifted without a line at all. Docs only, no API change.
