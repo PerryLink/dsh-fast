@@ -6,13 +6,13 @@
 
 # dsh-fast
 
-Versión actual `0.2.40`.
+Versión actual `0.2.41`.
 
 **Descubre en qué se frenó una sesión—latencia, presupuesto de contexto y tasa de aciertos de caché en una sola pantalla.**
 
 Diagnóstico de rendimiento de solo lectura para DeepSeek Harness: observa el flujo de eventos de sesión, nunca la ruta caliente del modelo, y desglosa carga de sesión, spill, compactación, inyección de contexto y coste de la caché LLM.
 
-Última verificación: DeepSeek Harness `dsh-v0.3.0-rc.1` (2026-12-12).
+Última verificación: DeepSeek Harness `dsh-v0.3.0-rc.4` (2026-12-18).
 
 [Instalar](#instalación-en-tres-pasos) · [Configuración](#configuración) · [FAQ](#faq) · [简体中文](README.md) · [English](README-en.md) · [Español](README-es.md) · [Português](README-pt.md) · [हिन्दी](README-hi.md)
 
@@ -283,7 +283,7 @@ Hay exactamente un choque conocido: si otro plugin registra una contribución **
 
 ## Interoperabilidad con otros plugins DSH
 
-Este README apunta a DeepSeek Harness `dsh-v0.3.0-rc.1`（2026-12-12）；`0.3.0-rc.1` (ver Compatibilidad para el rango soportado). Este plugin registra exactamente un comando (`/fast`), una herramienta (`fast_report`), tres listeners de solo lectura (`session/created`, `session/event`, `session/disposed`) y un dominio de almacenamiento `dsh_fast`: no presta servicios, no registra slots client, no registra rutas `webServer` y no escucha ningún waterfall; por tanto no puede reescribir la petición del modelo, los resultados de herramientas ni la superficie de sesión, y no participa en la ruta caliente de ningún otro plugin.
+Este README apunta a DeepSeek Harness `dsh-v0.3.0-rc.4`（2026-12-18）；`0.3.0-rc.4` (ver Compatibilidad para el rango soportado). Este plugin registra exactamente un comando (`/fast`), una herramienta (`fast_report`), tres listeners de solo lectura (`session/created`, `session/event`, `session/disposed`) y un dominio de almacenamiento `dsh_fast`: no presta servicios, no registra slots client, no registra rutas `webServer` y no escucha ningún waterfall; por tanto no puede reescribir la petición del modelo, los resultados de herramientas ni la superficie de sesión, y no participa en la ruta caliente de ningún otro plugin.
 
 El único choque conocido está en el espacio de nombres client del host: `/fast` es un nombre de comando del host y, si otro plugin registra una contribución **client** `commandUi` llamada `fast`, el menú de comandos puede perder toda la fuente `/`. Este plugin no puede renombrarse en tiempo de ejecución para evitarlo. Solución: desactiva/renombra el comando client `fast` del otro plugin, o elimina uno de los plugins. `/fast` y `fast_report` siguen funcionando si no hay una contribución client duplicada.
 
@@ -291,12 +291,12 @@ El único choque conocido está en el espacio de nombres client del host: `/fast
 
 | Dimensión | Estado |
 |---|---|
-| Harness | DeepSeek Harness `dsh-v0.3.0-rc.1` (adaptado el 2026-12-12): la superficie de sesión se lee a través del servicio opcional `sessionQuery` — el accesor síncrono obsoleto `Session.eventAt(seq)` desaparece y queda una lectura síncrona equivalente como respaldo — y todos los registros viven ahora en un único efecto de ciclo de vida que los libera en orden inverso. Cambio interno: las métricas son idénticas para el mismo log. Verificado el 2026-12-12 con la cadena de puertas local (tres typecheck + 76 pruebas); el workflow compat repite el smoke de instalación de profile con los pines publicados. |
+| Harness | DeepSeek Harness `dsh-v0.3.0-rc.4` (adaptado el 2026-12-18): la superficie de sesión se lee a través del servicio opcional `sessionQuery` — el accesor síncrono obsoleto `Session.eventAt(seq)` desaparece y queda una lectura síncrona equivalente como respaldo — y todos los registros viven ahora en un único efecto de ciclo de vida que los libera en orden inverso. Cambio interno: las métricas son idénticas para el mismo log. Verificado el 2026-12-18 con la cadena de puertas local (tres typecheck + 76 pruebas); el workflow compat repite el smoke de instalación de profile con los pines publicados. |
 | Node | `^22.19.0 \|\| >=24.0.0`, solo ESM (`"type": "module"`). |
 | Plataforma | Donde corra DSH (host puro; sin red, sin mitad de navegador). |
 | Modelo | Basta un modelo de texto; `fast_report` devuelve JSON estructurado y no exige capacidades extra. |
 
-Dependencias peer: `@deepseek-ai/cordis ^4.0.5-alpha.1 || ~4.2.0-alpha.3`, `@deepseek-ai/schemastery ^3.18.4 || ~3.20.0-alpha.3`, y `@deepseek-ai/dsh-session`, `@deepseek-ai/dsh-tools`, `@deepseek-ai/dsh-commands`, `@deepseek-ai/dsh-compaction`, `@deepseek-ai/dsh-session-query`, `@deepseek-ai/dsh-storage-domain` en `>=0.1.2-rc.1 <0.2.0 || >=0.1.5-alpha.1 <0.2.0 || >=0.1.6-0 <0.2.0 || >=0.1.7-0 <0.2.0 || >=0.2.0-0 <0.4.0-0 || >=0.2.1-0 <0.4.0-0 || >=0.2.2-0 <0.4.0-0 || >=0.2.3-0 <0.4.0-0 || >=0.3.0-0 <0.4.0-0` (devDependencies fijan `0.3.0-rc.1`); la línea `0.1.2-rc.1` sigue soportada en ejecución mediante un fallback estructural al `header.system` anterior a 0.1.5.
+Dependencias peer: `@deepseek-ai/cordis ^4.0.5-alpha.1 || ~4.2.0-alpha.3`, `@deepseek-ai/schemastery ^3.18.4 || ~3.20.0-alpha.3`, y `@deepseek-ai/dsh-session`, `@deepseek-ai/dsh-tools`, `@deepseek-ai/dsh-commands`, `@deepseek-ai/dsh-compaction`, `@deepseek-ai/dsh-session-query`, `@deepseek-ai/dsh-storage-domain` en `>=0.1.2-rc.1 <0.2.0 || >=0.1.5-alpha.1 <0.2.0 || >=0.1.6-0 <0.2.0 || >=0.1.7-0 <0.2.0 || >=0.2.0-0 <0.4.0-0 || >=0.2.1-0 <0.4.0-0 || >=0.2.2-0 <0.4.0-0 || >=0.2.3-0 <0.4.0-0 || >=0.3.0-0 <0.4.0-0` (devDependencies fijan `0.3.0-rc.4`); la línea `0.1.2-rc.1` sigue soportada en ejecución mediante un fallback estructural al `header.system` anterior a 0.1.5.
 
 ## Ecosistema y calidad
 
