@@ -53,6 +53,9 @@ export { FastCollector, detectSpilledResult, flattenToolResultText, sharesOf, hi
 export { classifySystemSections, type SystemSection } from './estimate.ts'
 export { buildReport, buildSuggestions, renderFastText } from './analyze.ts'
 export { fastDomainSpec, appendSample, historySchema } from './store.ts'
+export { RingBuffer } from './ring-buffer.ts'
+export { detectParserMode, extractContextBucketsFromMessages, alignTokenCacheAccounting } from './diagnostics-meta.ts'
+export type { ParserMode, HostParserMeta, ContextMessageLike, RestoredContextBuckets } from './diagnostics-meta.ts'
 
 // Service Definition — the structural surfaces of the optional tokenMeter and
 // systemPrompt services, plus the fast_report tool schema defined inline below.
