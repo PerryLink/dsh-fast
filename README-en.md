@@ -6,7 +6,7 @@
 
 # dsh-fast
 
-Current version `0.2.41`.
+Current version `0.2.42`.
 
 **See where a session actually slowed down—latency, context budget, and cache hit rate on one screen.**
 
