@@ -10,7 +10,7 @@
 # `duplicate loader entry id: storage`. Bare profiles must compose the
 # storage stack themselves.
 - insert:
-    - id: dsh-fast
+    - id: perrylink-fast
       name: dsh-fast
       config:
         # Master switch. On by default (read-only diagnostics); `false` mounts
