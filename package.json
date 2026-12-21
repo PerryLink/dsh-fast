@@ -36,6 +36,8 @@
     "README-hi.md",
     "LICENSE",
     "PRIVACY.md",
+    "SECURITY.md",
+    "docs/*.md",
     "docs/assets/*",
     "icon.svg",
     "locale/*.json"
@@ -104,10 +106,8 @@
     }
   },
   "keywords": [
-    "dsh",
     "dsh-plugin",
     "deepseek-harness",
-    "deepseek",
     "cordis",
     "performance",
     "diagnostics",

@@ -1,446 +1,135 @@
-<div align="center">
-
-<img src="https://raw.githubusercontent.com/PerryLink/dsh-fast/main/docs/assets/dsh-fast-tool-card-2026-12-13.png" width="100%" alt="dsh-fast 真实工具结果卡片：DeepSeek Harness Web UI 中 fast_report 工具调用展开后的输入参数与真实输出">
-
-<sub>真实截图（2026-12-13，DSH <code>dsh-v0.3.0-rc.1</code>）：Web UI 对 <code>fast_report</code> 工具结果的真实渲染——会话加载 1 ms、检测到 1 次溢出（启发式）、1 次自动压缩（影子 18200 tokens），以及 LLM 缓存块（input 41200、cache read 148600、命中率 77%）。该工具没有入参，报告输入是按真实会话事件形状构造的状态并交给插件真实监听器折叠；输出是工具真实 render 文本，非示意图。</sub>
-
 # dsh-fast
 
-当前版本 `0.2.42`。
-
-**三分钟看清一次会话慢在哪——延迟、上下文预算与缓存命中率，一屏读完。**
-
-面向 DeepSeek Harness 的只读性能诊断插件：只观察会话事件流，不碰模型热路径，把会话加载、spill、compaction、上下文注入与 LLM 缓存的开销拆开给你看。
-
-最近一次核验：DeepSeek Harness `dsh-v0.3.0-rc.4`（2026-12-18）。
-
-[安装](#三步上手) · [配置](#配置) · [FAQ](#faq) · [简体中文](README.md) · [English](README-en.md) · [Español](README-es.md) · [Português](README-pt.md) · [हिन्दी](README-hi.md)
-
-[![License](https://img.shields.io/badge/license-Apache--2.0-3366CC?style=flat-square&labelColor=2B3245)](LICENSE)
-[![DSH](https://img.shields.io/badge/DSH-%E2%89%A50.2.0%20%3C0.4.0-4B67B4?style=flat-square&labelColor=2B3245)](#兼容性)
 [![npm](https://img.shields.io/npm/v/dsh-fast?style=flat-square&labelColor=2B3245&color=CB3837)](https://www.npmjs.com/package/dsh-fast)
 [![CI](https://img.shields.io/github/actions/workflow/status/PerryLink/dsh-fast/ci.yml?branch=main&label=CI&style=flat-square&labelColor=2B3245)](https://github.com/PerryLink/dsh-fast/actions/workflows/ci.yml)
-[![Node](https://img.shields.io/badge/node-%5E22.19%20%7C%7C%20%3E%3D24-339933?style=flat-square&labelColor=2B3245)](#兼容性)
-
-[![Stars](https://img.shields.io/github/stars/PerryLink/dsh-fast?style=flat-square&labelColor=2B3245)](https://github.com/PerryLink/dsh-fast/stargazers)
+[![License](https://img.shields.io/badge/license-Apache--2.0-3366CC?style=flat-square&labelColor=2B3245)](LICENSE)
 [![npm downloads](https://img.shields.io/npm/dm/dsh-fast?style=flat-square&labelColor=2B3245&color=CB3837)](https://www.npmjs.com/package/dsh-fast)
 [![dshfind](https://dshfind.com/api/badge/PerryLink/dsh-fast?metric=downloads)](https://dshfind.com/plugins/PerryLink/dsh-fast?ref=badge)
-[![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/PerryLink/dsh-fast/badge)](https://securityscorecards.dev/viewer/?uri=github.com/PerryLink/dsh-fast)
-[![DSH Market](https://img.shields.io/badge/DSH_Market-listed-4B67B4?style=flat-square&labelColor=2B3245)](https://dsh.market/)
-[![Gitee](https://img.shields.io/badge/Gitee-mirror-C71D23?style=flat-square&labelColor=2B3245&logo=gitee)](https://gitee.com/perrylink/dsh-fast)
+
+**三分钟看清一次会话慢在哪——延迟、上下文预算与缓存命中率，一屏读完。**
+*Read-only performance diagnostics for DeepSeek Harness: session load timing, spill hits, compaction counts, context-injection token share, and LLM cache hit rate via `/fast` and `fast_report`, persisted in `dsh_fast` with async sampling off the model path.*
+
+<!-- automd:compat -->
+DSH `>=0.3.0-rc.4 <0.4.0-0`（已验证 `v0.3.0-rc.4`） · Node `>=24.9.0 <25` · Apache-2.0 · 社区插件，与 DeepSeek 官方无关 · 简体中文 | [English](README-en.md)
+<!-- /automd:compat -->
 
 ```sh
 dsh plugin --profile <name> add dsh-fast
 ```
 
-</div>
+![dsh-fast 在 DeepSeek Harness Web UI 中展开 fast_report 工具卡片的真实运行截图](docs/assets/dsh-fast-tool-card-2026-12-13.png)
 
-<sub>社区插件，与 DeepSeek 官方无关。唯一仓库：<https://github.com/PerryLink/dsh-fast>（Gitee 为镜像）。</sub>
+## 简介
 
-## 它是什么
+长会话变慢或 token 消耗飙升时，很难一眼判断瓶颈出在历史加载、超大工具输出溢写、频繁 compaction、臃肿的系统提示词，还是提示词前缀抖动导致的 LLM 缓存失效。`dsh-fast` 以 O(1) 方式只读折叠会话事件流，不注入瀑布流钩子、不发起外部网络请求，随时通过 `/fast` 与 `fast_report` 提供结构化性能体检报告与阈值驱动的优化建议。
 
-![dsh-fast 终端输出示意渲染](https://raw.githubusercontent.com/PerryLink/dsh-fast/main/docs/assets/dsh-fast-demo.gif)
+## 快速上手
 
-*示意动图（Illustrative mockup）：由本仓库真实命令输出渲染的示意帧，不是真实截图。*
-
-, `dsh-fast` 是给 DeepSeek Harness 会话做的一次体检：一条 `/fast` 就能看到这次会话的加载耗时、有多少工具结果被 spill、compaction 触发了几次、上下文预算被系统提示词 / 工具 schema / 对话历史各吃掉多少，以及 LLM 缓存命中率。它严格只读：监听 `session/created`、`session/event`、`session/disposed`，每个事件做 O(1) 折叠，快照在定时器上采样，绝不进入模型请求或工具结果的任何 waterfall。度量写入 `dsh_fast` 存储域（每会话一段有界历史），不写会话日志；报告里的会话标识与可选工作目录在展示前已脱敏。
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/PerryLink/dsh-fast/main/docs/assets/dsh-fast-flow-v5-dark.svg">
-  <img src="https://raw.githubusercontent.com/PerryLink/dsh-fast/main/docs/assets/dsh-fast-flow-v5-light.svg" width="100%" alt="dsh-fast 管线：事件通道在 append 路径做 O(1) 折叠；采样通道每 60 秒读 tokenMeter / systemPrompt / sessionQuery；两路汇流成 load·spill·compaction·context·cache 五段快照，再由定时器写入 dsh_fast 存储域、按需装配成 /fast 文本与 fast_report JSON；/fast --history 从域里读回">
-</picture>
-
-## 三步上手
-
-1. **安装**（两条通道）：
-
-   ```sh
-   # git 通道（最新 main；钉版本用 #v0.2.36）
-   dsh plugin --profile web add github:PerryLink/dsh-fast
-   dsh plugin --profile web add github:PerryLink/dsh-fast#v0.2.36
-   # npm 通道（已发布版本）
-   dsh plugin --profile web add dsh-fast
-   ```
-
-   两条通道都会把 bundle 行（见 [`cordis.patch.yml`](cordis.patch.yml)）装进 profile 的 `dsh.profile.bundles` 栈，重启后生效。
-
-2. **最小配置**（默认即可用；要改阈值就在 profile patch 的 `dsh-fast` 行里覆盖）：
-
-   ```yaml
-   - insert:
-       - id: dsh-fast
-         name: dsh-fast
-         config:
-           enabled: true
-           thresholds:
-             surfaceTokens: 60000
-   ```
-
-   所有键的默认值与含义见 [`cordis.patch.yml`](cordis.patch.yml) 内联注释与下方配置表。
-
-3. **验证已生效**：
-
-   ```sh
-   dsh --profile demo --dump-config | grep -A2 'id: dsh-fast'
-   ```
-
-   重启后在任意会话里执行 `/fast`，首行出现 `performance report` 即已挂载。
-
-**卸载**：`dsh plugin --profile demo remove dsh-fast`（或从 profile patch 删掉该行）。
-
-<details>
-<summary>从 DSH Desktop 市场安装</summary>
-
-所有 PerryLink 插件均可在 DSH Desktop 内置市场中浏览：**市场 → 来源 → 添加来源 → 粘贴** `https://perrylink-dsh-catalog.perrylink.workers.dev/catalog-source.json` **→ 选中**。安装仍需通过市场的 npm 身份校验与你的确认。
-
-</details>
-
-## 核心能力
-
-`dsh-fast` 把「这次会话到底慢在哪」拆成可读的数字：
-
-- **会话加载耗时** —— 发布到首次请求的延迟，按 `open`（全新）/`restore`（带 seed/恢复）分类，并给出恢复时的 seed 事件数。
-- **spill 命中统计** —— 有多少工具结果被溢出到会话级工件（从持久化的 spill 提示标记检测）。
-- **compaction 次数与触发原因** —— 总次数，按 `manual`（斜杠命令）/`automatic`（压力）区分，以及总 shadow token 数。
-- **上下文注入体量** —— 系统提示词中宿主可归因的分段（人设、harness 身份、工具指引）、工具 schema、会话表面的 token 数及其占比；AGENTS.md 与技能目录在本宿主分别以 `agent-instructions` user message / `skill-catalog` catalog context 注入，不属于系统提示词分段，报告会显式标注为不可分解；其中“会话表面”只含对话历史（`0.1.5-alpha.1` 的 meter surface 含系统节点，dsh-fast 已扣除）。
-- **LLM 缓存命中率** —— 由 provider usage 聚合的 input / cache-read / cache-write / output token 与命中率。
-- **优化建议** —— 阈值驱动的建议（精简技能、收紧工具 schema、更早压缩、启用提示词缓存、启用 spill-policy 等）。
-- **历史回看** —— `/fast --history [n]` 打印该会话在 `dsh_fast` 域里的最近 n 个采样（默认 10），看趋势而不是单点。
-- **异步采样** —— 每个事件 O(1) 折叠，定时器采样，绝不在追加路径上执行。
-
-### 命令与工具面
-
-| 表面 | 输出形态 | 说明 |
-|---|---|---|
-| `/fast` | 文本报告 | 打印当前会话的健康报告：加载耗时、spill、compaction、上下文体量排名、缓存命中率与建议 |
-| `/fast --history [n]` | 文本历史 | 打印 `dsh_fast` 域中的持久化采样历史（每会话由采样定时器写入） |
-| `fast_report` | 结构化 JSON | 返回同一份报告（供模型推理），并带人类可读的文本渲染 |
-
-### 示例
-
-以下为插件真实入口；安装后调用一个即可。
-
-**详细示例** — 命令 `/fast`：
+### 1. 安装插件
 
 ```sh
+dsh plugin --profile <name> add dsh-fast
+```
+
+### 2. 查看当前会话性能报告
+
+重启对应 profile 后，在任意会话中输入斜杠命令：
+
+```text
 /fast
 ```
 
-输出：
+或查看最近 5 次历史采样趋势：
 
-~~~text
-dsh-fast 0.1.0 — performance report
-session: abc
+```text
+/fast --history 5
+```
 
-## Session load
-kind: open
-seed events: 0
-time to first request: 150 ms
+也可以直接让 Agent 调用 `fast_report` 工具，获取机器可读的 JSON 诊断结果。
 
-## Spill
-detected spilled results: 0 (heuristic)
+## 核心能力
 
-## Compaction
-count: 0 (manual: 0, automatic: 0)
-shadowed tokens: 0
+- **五段式性能体检报告**：单屏拆解会话加载（`open` / `restore` 耗时）、工具溢写启发式计数、compaction 统计（手动/自动次数与被遮蔽 shadowed tokens）、上下文体量与系统提示词构成、以及 LLM 缓存命中率（input / cache read / cache write / output / hit rate）。
+- **阈值驱动的排查建议**：根据可配置的 system prompt、tool schema、可见上下文总 token、缓存命中率下限与 compaction 阈值，自动指出最值得优先瘦身的环节。
+- **零热路径开销**：通过 `session/created`、`session/event`、`session/disposed` 进行 O(1) 内存折叠，并按 `60s` 异步定时器落盘至 `dsh_fast` 存储域，不阻塞模型请求与工具调用。
+- **有界历史趋势对比**：每个会话默认保留最近 `20` 条快照，可通过 `/fast --history [n]` 快速回溯上下文膨胀与缓存命中率变化曲线。
 
-## Context volume
-total: 1000 tokens
-system (persona + harness/tool guidance): 400 (40%)
-tool schema: 200 (20%)
-surface: 400 (40%)
+## 工作原理
 
-## System prompt breakdown
-persona: 100 tokens / 400 chars (25%)
-skills: not separable on this host (delivered as a skill-catalog context message)
-AGENTS.md: not separable on this host (delivered as an agent-instructions user message)
-other (harness identity + tool guidance): 300 tokens / 1200 chars (75%)
+![dsh-fast 工作原理：只读监听会话事件流、异步写入 dsh_fast 存储域并向 /fast 与 fast_report 输出报告](docs/assets/dsh-fast-flow-v5-light.svg)
 
-## LLM cache
-input: 800, cache read: 200, cache write: 50, output: 100
-hit rate: 20%
+1. `dsh-fast` 在会话创建与事件流转阶段以 O(1) 累加器记录加载耗时、compaction、spill 特征与 LLM usage 指标，不注册任何拦截或修改请求的中间件。
+2. 后台定时器按 `sampling.snapshotIntervalMs`（默认 `60000 ms`）异步写入快照至本地 `dsh_fast` 存储域，并按 `sampling.maxHistorySamples`（默认 `20`）自动滚动截断。
+3. 当用户执行 `/fast` 或模型调用 `fast_report` 时，插件实时汇总当前内存状态与历史快照，结合阈值规则输出诊断报告与优化建议。
 
-## Suggestions
-- none
-~~~
+## 命令、工具与界面
 
-*Observed from `plugins/dsh-fast/src/analyze.ts:88-131; baseline fixture at test/analyze.spec.ts:12-35, 82-100`*
-
-**失败分支** — 输入 `/fast --history nope`，输出：
-
-~~~text
-Usage: /fast [--history [n]]
-~~~
-
-*Observed from `plugins/dsh-fast/src/index.ts:241-245`*
-
-**简短示例**：`fast_report`
+| 入口 | 类型 | 用途 |
+|---|---|---|
+| `/fast` | 斜杠命令 | 输出当前会话的五段式性能体检报告与阈值建议 |
+| `/fast --history [n]` | 斜杠命令 | 列出当前会话最近 `n` 条持久化性能快照对比（默认显示已保存记录） |
+| `fast_report` | 模型工具（无参） | 返回结构化 JSON 性能诊断报告，供 Agent 自检上下文与缓存状态 |
 
 ## 配置
 
-所有可调参数都是 Schemastery `Config` 字段；非法值会在 profile 加载时响亮失败（正整数边界与 `0..1` 比例都校验）。[`cordis.patch.yml`](cordis.patch.yml) 逐键内联注释。
+下表列出最常用的 7 项核心配置；全部 11 项完整参数与默认值见 [docs/configuration.md](docs/configuration.md)。
 
-最常用键：
+| 键 | 类型 | 默认值 | 说明 |
+|---|---|---|---|
+| `enabled` | `boolean` | `true` | 插件诊断采样总开关 |
+| `privacy.includeCwd` | `boolean` | `false` | 是否在快照与报告中包含当前工作目录路径（默认关闭） |
+| `sampling.snapshotIntervalMs` | `number` | `60000` | 后台异步写入 `dsh_fast` 存储域的时间间隔（毫秒） |
+| `sampling.maxHistorySamples` | `number` | `20` | 每个会话保留的最大历史快照条数 |
+| `thresholds.systemPromptTokens` | `number` | `20000` | 系统提示词 token 告警阈值 |
+| `thresholds.surfaceTokens` | `number` | `60000` | 单次请求可见上下文总 token 告警阈值 |
+| `spill.detectSpilledResults` | `boolean` | `true` | 是否启用工具大输出溢写（spill）启发式检测 |
 
-| 键 | 默认值 | 含义 |
-| --- | --- | --- |
-| `enabled` | `true` | 主开关；`false` 则什么都不挂载。 |
-| `privacy.includeCwd` | `false` | 是否在报告中包含脱敏后的会话工作目录。 |
-| `sampling.snapshotIntervalMs` | `60000` | 活跃会话的采样间隔（毫秒）。 |
-| `sampling.maxHistorySamples` | `20` | 每个会话在持久化历史中保留的样本数。 |
-| `thresholds.systemPromptTokens` | `20000` | 系统提示词超过该 token 数时告警。 |
-| `thresholds.surfaceTokens` | `60000` | 会话表面超过该 token 数时告警。 |
-| `spill.detectSpilledResults` | `true` | 从持久化提示标记检测被溢出的工具结果。 |
+## 安全边界、权限与已知限制
 
-<details>
-<summary>完整配置表（11 个键）</summary>
-
-| 键 | 默认值 | 含义 |
-| --- | --- | --- |
-| `enabled` | `true` | 主开关；`false` 则什么都不挂载。 |
-| `privacy.includeCwd` | `false` | 是否在报告中包含脱敏后的会话工作目录。 |
-| `sampling.snapshotIntervalMs` | `60000` | 活跃会话的采样间隔（毫秒）。 |
-| `sampling.maxHistorySamples` | `20` | 每个会话在持久化历史中保留的样本数。 |
-| `thresholds.systemPromptTokens` | `20000` | 系统提示词超过该 token 数时告警。 |
-| `thresholds.toolSchemaTokens` | `8000` | 工具 schema 超过该 token 数时告警。 |
-| `thresholds.surfaceTokens` | `60000` | 会话表面超过该 token 数时告警。 |
-| `thresholds.cacheHitRateFloor` | `0.1` | 缓存命中率低于该值（0..1）时告警。 |
-| `thresholds.compactionCountWarn` | `10` | 触发这么多 compaction 后告警。 |
-| `thresholds.compactionShadowTokens` | `40000` | 每次 summary 平均 shadow token 超过该值时告警。 |
-| `spill.detectSpilledResults` | `true` | 从持久化提示标记检测被溢出的工具结果。 |
-
-</details>
-
-profile patch 覆盖示例：
-
-```yaml
-- insert:
-    - id: dsh-fast
-      name: dsh-fast
-      config:
-        thresholds:
-          cacheHitRateFloor: 0.2
-        sampling:
-          snapshotIntervalMs: 30000
-```
-
-## FAQ
-
-<details>
-<summary>会不会拖慢模型？开销有多大？</summary>
-
-不会。折叠挂在 `session/event` 上，每个事件 O(1)；快照在 `snapshotIntervalMs`（默认 60 秒）的定时器上生成，绝不在 append 路径或模型请求路径上执行；`/fast` 与 `fast_report` 只在被调用时组装报告。它不注册任何 waterfall 监听器，也不改模型请求、工具结果或会话表面。
-
-</details>
-
-<details>
-<summary>指标存在哪？会不会写进会话日志、带出敏感信息？</summary>
-
-快照写入 `dsh_fast` 存储域（每会话一段有界历史，`maxHistorySamples` 默认 20），**不写会话日志**；原始会话事件仍是可重建的事实来源。报告里的 `sessionId` 会脱敏；`cwd` 默认不出现，`privacy.includeCwd: true` 时也只输出截断后的路径；控制字符在展示与持久化前都会被剥离。插件不发网络请求、不处理凭据。
-
-</details>
-
-<details>
-<summary>宿主缺少可选服务时会怎样？会静默改变数字含义吗？</summary>
-
-不会静默。没有 `tokenMeter` 时退回启发式 token 计价，没有 `systemPrompt` 时整段系统提示词归入一个桶，`inspector` 出口失败则忽略——这三种降级各在每进程播报一次。`sessionQuery` 不可用时退回等价的同步读取；读取失败会告警并走回退路径。
-
-</details>
-
-<details>
-<summary>为什么用存储域而不是 `fast/*` 会话事件？</summary>
-
-rc.2 的 `Session.append` 没有 `ignorable` 标记能力，也没有外部事件注册面；写自定义 `fast/*` 会话事件会让持久化协调器在恢复时拒绝日志。所以度量放存储域，原始会话事件仍是可重建的事实来源（见「已知限制」）。
-
-</details>
-
-<details>
-<summary>会和其他插件抢命令名或事件吗？</summary>
-
-只有一种已知冲突：另一个插件注册了同名 `fast` 的 **client** `commandUi` 贡献时，宿主的斜杠命令菜单可能整组丢弃 `/` 来源。冲突在宿主 client 命名空间，本插件无法运行时改名；禁用/重命名对方的 `fast` client 命令，或移除其中一个插件即可。除此之外，它只注册一个命令、一个工具、三个只读 `session/*` 监听器与一块存储域，不提供 service、不注册 client slot、不注册 HTTP 路由。
-
-</details>
-
-## 安全边界
-
-- **只读、零模型路径开销** —— 每个事件 O(1) 折叠，定时器采样。
-- **无网络、无凭据处理** —— 插件不发任何出站请求，也不存储敏感信息。
-- **配置响亮失败** —— 每个可调参数在挂载时校验；非法边界抛错。
-- **展示/持久化数据脱敏** —— 剥离控制字符、限制字符串长度；`cwd` 默认关闭，开启时按路径截断。
-- **注册可逆** —— 一切贡献都经 `ctx.effect()` / `ctx.on()` / `register()`，卸载与热重载干净。
-
-## 权限与数据
-
-`dsh-fast` 只消费公开接缝：`session/*` 与 `agent/*` 事件、可选的 `ctx.tokenMeter`、`ctx.storageDomain`、`ctx.commands` 与 `ctx.tools`。它对会话日志严格只读——绝不改动模型请求、工具结果或会话表面。度量持久化到 `dsh_fast` 存储域（每会话一段有界历史），不写会话日志。报告身份与可选的工作目录在任何展示或持久化写入前都会脱敏。
-
-## 已知限制
-
-- **用存储域而非会话事件** —— rc.2 的 `Session.append` 没有 `ignorable` 标记能力，也没有外部事件注册面，写自定义 `fast/*` 会话事件会让持久化协调器在恢复时拒绝日志。因此度量改为持久化到存储域；原始事件仍是可重建的事实来源。
-- **spill 检测是启发式** —— 读取持久化的 spill 提示（`Full … stored at:`）；没有专门的会话事件。
-- **AGENTS.md 与技能目录不可分解** —— 本宿主把 AGENTS.md 作为 `agent-instructions` user message、把技能目录作为 `skill-catalog` catalog context 投递，二者都不在 `systemPrompt.assemble().sections` 里；因此 `agentsMd` / `skills` 桶恒为 0，报告把它们标注为「not separable on this host」。人设由 `deployment:persona-prefix` / `deployment:persona-suffix` 两个 section 承载，仍可分解。
-- **加载耗时从发布时刻起算** —— 恢复时的磁盘读取发生在 `session/created` 之前（由 `sessionPersistence` 负责），本插件允许的事件观察不到；上报的时长是发布到首次请求的延迟。
-- **降级路径只播报一次** —— 无 `tokenMeter` 的宿主回退到启发式 token 计价，无 `systemPrompt` 的宿主把整段提示词并入一个桶，`inspector` 出口失败则被忽略；这三者现在各在每进程播报一次，而不是静默改变数字的含义。
-
-## 与其他 DSH 插件的互操作性
-
-本 README 面向 DeepSeek Harness `dsh-v0.3.0-rc.4`（2026-12-18）；`0.3.0-rc.4`（运行时兼容面见「兼容性」）。本插件只注册一个命令（`/fast`）、一个工具（`fast_report`）、三个只读监听器（`session/created`、`session/event`、`session/disposed`）与一块 `dsh_fast` 存储域：不提供任何 service、不注册 client slot、不注册 `webServer` 路由、不监听任何 waterfall——因此不会改写模型请求、工具结果或会话表面，也不参与其他插件的热点路径。
-
-唯一的已知冲突在宿主的 client 命令命名空间：`/fast` 是宿主命令名，如果另一个插件也注册了名为 `fast` 的 **client** `commandUi` 贡献，宿主的斜杠命令菜单可能整组丢弃 `/` 来源。该冲突无法由本插件在运行时改名规避。处理方式：禁用/重命名另一个插件的 `fast` client 命令，或移除其中一个插件。没有重复 client 贡献时，`/fast` 与 `fast_report` 正常工作。
+- **纯本地、零外网**：不声明网络权限，不向任何外部服务发送数据；`privacy.includeCwd` 默认为 `false`，避免在持久化快照中记录本机目录结构。详情见 [PRIVACY.md](PRIVACY.md) 与 [SECURITY.md](SECURITY.md)。
+- **权限声明**：声明 `session:read`、`session:write`（持久化到 `dsh_fast` 存储域）与 `native-code:none`。
+- **宿主拆分限制**：在当前宿主架构下，`skills` 与 `AGENTS.md` 均合并在系统提示词段内，报告中无法将二者单独拆分计量。
+- **溢写检测性质**：`spill` 计数基于已文档化的启发式规则识别大体积工具返回，属于近似观测指标。
+- **`/fast` 命令名冲突提示**：若客户端或宿主 `commandUi` 中已存在同名 `/fast` 快捷命令，可能出现命令补全竞争；此时可直接使用 `fast_report` 工具获取同等数据。
 
 ## 兼容性
 
-| 维度 | 状态 |
-|---|---|
-| Harness | DeepSeek Harness `dsh-v0.3.0-rc.4`（2026-12-18 已适配）：会话表面改经可选的 `sessionQuery` 服务读取——已弃用的同步 `Session.eventAt(seq)` 访问器退役，改由等价的同步回退读兜底；所有注册收进同一个 lifecycle effect 并按逆序释放。属内部实现变更：同一日志下上报指标逐字相同。已于 2026-12-18 核验本地门控链（三把 typecheck 尺子 + 76 项测试）；compat workflow 用已发布钉号重跑 profile 安装冒烟。 |
-| Node | `^22.19.0 \|\| >=24.0.0`，纯 ESM（`"type": "module"`）。 |
-| 平台 | 任何 DSH 可运行处（纯 host；无网络、无浏览器半）。 |
-| 模型 | 文本模型即可；`fast_report` 以结构化 JSON 返回，无需额外模型能力。 |
+- **DeepSeek Harness**：`>=0.3.0-rc.4 <0.4.0-0`。
+- **Node.js**：`>=24.9.0 <25`。
+- **Cordis / Schemastery**：`@deepseek-ai/cordis ^4.0.5-alpha.1 || ~4.2.0-alpha.3`、`@deepseek-ai/schemastery ^3.18.4 || ~3.20.0-alpha.3`。
+- **纯 JavaScript 实现**：无原生编译模块，支持 Linux、macOS 与 Windows。
 
-peer 依赖：`@deepseek-ai/cordis ^4.0.5-alpha.1 || ~4.2.0-alpha.3`、`@deepseek-ai/schemastery ^3.18.4 || ~3.20.0-alpha.3`，以及 `@deepseek-ai/dsh-session`、`@deepseek-ai/dsh-tools`、`@deepseek-ai/dsh-commands`、`@deepseek-ai/dsh-compaction`、`@deepseek-ai/dsh-session-query`、`@deepseek-ai/dsh-storage-domain`（`>=0.1.2-rc.1 <0.2.0 || >=0.1.5-alpha.1 <0.2.0 || >=0.1.6-0 <0.2.0 || >=0.1.7-0 <0.2.0 || >=0.2.0-0 <0.4.0-0 || >=0.2.1-0 <0.4.0-0 || >=0.2.2-0 <0.4.0-0 || >=0.2.3-0 <0.4.0-0 || >=0.3.0-0 <0.4.0-0`；devDependencies 钉 `0.3.0-rc.4`）；`0.1.2-rc.1` 旧线仍通过结构式回退读取 pre-0.1.5 的 `header.system` 在运行时受支持。
+## 扩展与进阶
 
-## 生态与质量
+- **调优上下文预算阈值**：针对大型代码库或重型工具集，可按需放宽 `thresholds.systemPromptTokens`、`thresholds.toolSchemaTokens` 与 `thresholds.surfaceTokens`，避免常规工作流误报。
+- **自动化自检闭环**：在 Agent 工作流或自定义提示词中引导模型在长任务阶段性收尾时调用 `fast_report`，结合 `cacheHitRateFloor` 与 `compactionShadowTokens` 提前发现缓存抖动与上下文膨胀。
 
-- [Gitee 镜像](https://gitee.com/perrylink/dsh-fast)（同步镜像，以 GitHub 为准）
-- [dshfind 插件页](https://dshfind.com/plugins/PerryLink/dsh-fast)（安装量与排名）
-- [OpenSSF Scorecard 报告](https://securityscorecards.dev/viewer/?uri=github.com/PerryLink/dsh-fast)（由 [.github/workflows/scorecard.yml](.github/workflows/scorecard.yml) 驱动）
-- [dsh-plugin-doctor 验证报告](https://github.com/PerryLink/dsh-plugin-doctor#verified-徽章)
-- [DSH Market](https://dsh.market/)（已上架）
-- **1024 商店渠道**：先 `npm i -g dsh1024`，再 `dsh1024 plugin --profile web add dsh-fast`（计入 [deepseek1024.com](https://deepseek1024.com) 安装排行）
-- [生态实测知识库](https://perrylink.github.io/dsh-plugin-guide/)：插件开发指南 · 选型实测数据 · 维护取舍判据
+## FAQ
 
-## 开发
+**`dsh-fast` 会拖慢模型响应或增加 token 消耗吗？**
+不会。采样逻辑完全在异步事件监听与后台定时器中运行，不拦截模型热路径；仅当模型主动调用 `fast_report` 时才会返回一次工具结果。
+
+**为什么报告里没有分别列出 `skills` 和 `AGENTS.md` 的 token 数？**
+当前 DeepSeek Harness 宿主将二者统一装配进系统提示词段，插件侧无法在只读事件流中进一步切分，因此统一归入系统提示词体量展示。
+
+**`dsh-fast` 和 `dsh-observe` 应该怎么选？**
+二者定位互补：`dsh-fast` 面向单机会话内即时性能体检（零配置、零外网）；`dsh-observe` 面向团队级 OTLP / Langfuse 长期链路追踪与费用统计。两者可同时安装。
+
+## 生态与互操作
+
+- 搭配 **[dsh-observe](https://github.com/PerryLink/dsh-observe)**：本地用 `/fast` 定位单会话瓶颈，远端用 OTLP / Langfuse 追踪多会话长期趋势。
+- 搭配 **[dsh-mcp-panel](https://github.com/PerryLink/dsh-mcp-panel)**：当 `fast_report` 显示 `toolSchemaTokens` 过高时，可在 MCP 面板中按需关闭闲置 MCP 服务器以回收上下文预算。
+- 完整 99 个 PerryLink DSH 插件清单见 [docs/family.md](docs/family.md)。
+
+## 开发与许可证
 
 ```sh
 pnpm install
-pnpm run typecheck && pnpm run typecheck:ci && pnpm run typecheck:checkout
-pnpm test
+pnpm run check
 pnpm run build
-pnpm run verify:self-contained && pnpm run verify:artifacts
-node scripts/check-readme-sync.mjs
-pnpm pack
 ```
 
-README 的 hero 已换成**真实工具结果截图** <code>docs/assets/dsh-fast-tool-card-2026-12-13.png</code>：会话 fixture 由工具的真实输出经 <code>make-session.mjs</code> 构造并通过宿主 v4 读取器校验，再由隔离 <code>DSH_HOME</code> 中的 DSH <code>dsh-v0.3.0-rc.1</code> Web UI 渲染、Playwright 以 1440×900 截图（2026-12-13；采集管线见 <a href="https://github.com/PerryLink/deepseek-community-hub/blob/main/00-live/fleet-2026-12-13/assets/toolview-capture/README.md"><code>00-live/fleet-2026-12-13/assets/toolview-capture/README.md</code></a>）。输入构造依据记录在 <code>capture.json</code> 的 <code>input_constructed</code>/<code>input_construction</code> 字段；旧的可视素材（原 hero、结构图、演示 GIF）保留在 <code>docs/assets/</code> 供外链使用。
+变更记录见 [CHANGELOG.md](CHANGELOG.md)，第三方许可声明见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。本项目采用 [Apache-2.0](LICENSE) 许可证开源。
 
-配图由 [`scripts/gen-readme-assets.py`](scripts/gen-readme-assets.py) 程序化生成（Pillow 画 hero 位图，结构图手写 SVG），输出 `docs/assets/dsh-fast-hero-{zh,en}-{light,dark}.webp` 与 `docs/assets/dsh-fast-flow-v5-{light,dark}.svg`，可重复执行。旧的单版 `docs/assets/dsh-fast-flow.svg`、`dsh-fast-flow-{light,dark}.svg`、`dsh-fast-hero.png` 与 `dsh-fast-demo.*` 保留在原处以防外链失效，README 不再引用。
-
-Topics：`dsh`, `dsh-plugin`, `deepseek-harness`, `deepseek`, `cordis`, `performance`, `diagnostics`, `profiling`, `context-engineering`, `llm-cache`
-
-## 家族与致谢
-
-本项目是 [PerryLink](https://github.com/PerryLink) 维护的 DeepSeek Harness 插件家族成员（全部 Apache-2.0）。如果这个插件帮到了你，**给个 star**——它不解锁任何功能，但会让下一个人更容易找到它。
-
-- [@PerryLink](https://github.com/PerryLink) —— 作者与维护者：设计并实现了只读诊断（会话加载耗时、spill 命中统计、compaction 指标、上下文注入体量、LLM 缓存命中率）、`/fast` 命令与 `fast_report` 工具、`dsh_fast` 存储域以及五语文档。
-
-<details>
-<summary>展开全部插件</summary>
-
-| 插件 | 状态 |
-|---|---|
-| **[dsh-aqua-input-check](https://github.com/PerryLink/dsh-aqua-input-check)** |  |
-| **[dsh-archive-check](https://github.com/PerryLink/dsh-archive-check)** |  |
-| **[dsh-auto-review](https://github.com/PerryLink/dsh-auto-review)** |  |
-| **[dsh-autotier](https://github.com/PerryLink/dsh-autotier)** | 🧊 已冻结 — 见仓库 README |
-| **[dsh-background-agents](https://github.com/PerryLink/dsh-background-agents)** | 🚫 已退役 — 见仓库 README |
-| **[dsh-bid-ca-precheck](https://github.com/PerryLink/dsh-bid-ca-precheck)** |  |
-| **[dsh-bid-qual-check](https://github.com/PerryLink/dsh-bid-qual-check)** |  |
-| **[dsh-budget](https://github.com/PerryLink/dsh-budget)** | 🧊 已冻结 — 见仓库 README |
-| **[dsh-cert-mcp](https://github.com/PerryLink/dsh-cert-mcp)** | 🧊 已冻结 — 见仓库 README |
-| **[dsh-check-pack](https://github.com/PerryLink/dsh-check-pack)** |  |
-| **[dsh-checkpoint-rewind](https://github.com/PerryLink/dsh-checkpoint-rewind)** |  |
-| **[dsh-claude-move](https://github.com/PerryLink/dsh-claude-move)** | 🧊 已冻结 — 见仓库 README |
-| **[dsh-click](https://github.com/PerryLink/dsh-click)** |  |
-| **[dsh-clinic](https://github.com/PerryLink/dsh-clinic)** |  |
-| **[dsh-codemod](https://github.com/PerryLink/dsh-codemod)** |  |
-| **[dsh-community-bench](https://github.com/PerryLink/dsh-community-bench)** | 🧊 已冻结 — 见仓库 README |
-| **[dsh-composer-history](https://github.com/PerryLink/dsh-composer-history)** |  |
-| **[dsh-contract-stance](https://github.com/PerryLink/dsh-contract-stance)** |  |
-| **[dsh-customs-doc-check](https://github.com/PerryLink/dsh-customs-doc-check)** |  |
-| **[dsh-data-quality](https://github.com/PerryLink/dsh-data-quality)** | 🧊 已冻结 — 见仓库 README |
-| **[dsh-defend](https://github.com/PerryLink/dsh-defend)** | 🧊 已冻结 — 见仓库 README |
-| **[dsh-demurrage-ledger](https://github.com/PerryLink/dsh-demurrage-ledger)** |  |
-| **[dsh-dida](https://github.com/PerryLink/dsh-dida)** |  |
-| **[dsh-doublecheck](https://github.com/PerryLink/dsh-doublecheck)** |  |
-| **[dsh-draw](https://github.com/PerryLink/dsh-draw)** | 🧊 已冻结 — 见仓库 README |
-| **[dsh-drill-script-check](https://github.com/PerryLink/dsh-drill-script-check)** |  |
-| **[dsh-eia-guide-check](https://github.com/PerryLink/dsh-eia-guide-check)** |  |
-| **[dsh-emergency-plan](https://github.com/PerryLink/dsh-emergency-plan)** |  |
-| **[dsh-essay-rubric-check](https://github.com/PerryLink/dsh-essay-rubric-check)** |  |
-| **[dsh-evidence-check](https://github.com/PerryLink/dsh-evidence-check)** |  |
-| **[dsh-export-ctl-check](https://github.com/PerryLink/dsh-export-ctl-check)** |  |
-| **[dsh-fast](https://github.com/PerryLink/dsh-fast)** |  |
-| **[dsh-fmea-table-check](https://github.com/PerryLink/dsh-fmea-table-check)** |  |
-| **[dsh-forecast-penalty](https://github.com/PerryLink/dsh-forecast-penalty)** |  |
-| **[dsh-fund-research](https://github.com/PerryLink/dsh-fund-research)** |  |
-| **[dsh-github-bot](https://github.com/PerryLink/dsh-github-bot)** |  |
-| **[dsh-gongwen-flow-check](https://github.com/PerryLink/dsh-gongwen-flow-check)** |  |
-| **[dsh-gongwen-word-check](https://github.com/PerryLink/dsh-gongwen-word-check)** |  |
-| **[dsh-guard-plan-qc](https://github.com/PerryLink/dsh-guard-plan-qc)** |  |
-| **[dsh-hazchem-check](https://github.com/PerryLink/dsh-hazchem-check)** |  |
-| **[dsh-hazplan-check](https://github.com/PerryLink/dsh-hazplan-check)** |  |
-| **[dsh-hidden-risk-map](https://github.com/PerryLink/dsh-hidden-risk-map)** |  |
-| **[dsh-hs-classify](https://github.com/PerryLink/dsh-hs-classify)** |  |
-| **[dsh-icd-rule-check](https://github.com/PerryLink/dsh-icd-rule-check)** |  |
-| **[dsh-industry-research](https://github.com/PerryLink/dsh-industry-research)** |  |
-| **[dsh-lawcite-adapter](https://github.com/PerryLink/dsh-lawcite-adapter)** |  |
-| **[dsh-laya](https://github.com/PerryLink/dsh-laya)** |  |
-| **[dsh-lc-doc-check](https://github.com/PerryLink/dsh-lc-doc-check)** |  |
-| **[dsh-learning-gap-check](https://github.com/PerryLink/dsh-learning-gap-check)** |  |
-| **[dsh-library](https://github.com/PerryLink/dsh-library)** |  |
-| **[dsh-local-ai](https://github.com/PerryLink/dsh-local-ai)** |  |
-| **[dsh-lsp-actions](https://github.com/PerryLink/dsh-lsp-actions)** |  |
-| **[dsh-mask](https://github.com/PerryLink/dsh-mask)** |  |
-| **[dsh-mcp-panel](https://github.com/PerryLink/dsh-mcp-panel)** |  |
-| **[dsh-medrec-qc](https://github.com/PerryLink/dsh-medrec-qc)** |  |
-| **[dsh-memento](https://github.com/PerryLink/dsh-memento)** | 🧊 已冻结 — 见仓库 README |
-| **[dsh-nsfc-form-check](https://github.com/PerryLink/dsh-nsfc-form-check)** |  |
-| **[dsh-nurse-record-check](https://github.com/PerryLink/dsh-nurse-record-check)** |  |
-| **[dsh-observe](https://github.com/PerryLink/dsh-observe)** |  |
-| **[dsh-origin-rvc-check](https://github.com/PerryLink/dsh-origin-rvc-check)** |  |
-| **[dsh-ota-review-check](https://github.com/PerryLink/dsh-ota-review-check)** |  |
-| **[dsh-output-styles](https://github.com/PerryLink/dsh-output-styles)** |  |
-| **[dsh-paper-doc-adapter](https://github.com/PerryLink/dsh-paper-doc-adapter)** |  |
-| **[dsh-param-repair](https://github.com/PerryLink/dsh-param-repair)** |  |
-| **[dsh-permission-rules](https://github.com/PerryLink/dsh-permission-rules)** |  |
-| **[dsh-permit-report-check](https://github.com/PerryLink/dsh-permit-report-check)** |  |
-| **[dsh-phocinae](https://github.com/PerryLink/dsh-phocinae)** |  |
-| **[dsh-phone-inbox](https://github.com/PerryLink/dsh-phone-inbox)** |  |
-| **[dsh-pipeline-check](https://github.com/PerryLink/dsh-pipeline-check)** |  |
-| **[dsh-pleading-draft](https://github.com/PerryLink/dsh-pleading-draft)** |  |
-| **[dsh-policy-brief-draft](https://github.com/PerryLink/dsh-policy-brief-draft)** |  |
-| **[dsh-power-loss-split](https://github.com/PerryLink/dsh-power-loss-split)** |  |
-| **[dsh-power-ticket-check](https://github.com/PerryLink/dsh-power-ticket-check)** |  |
-| **[dsh-ppap-check](https://github.com/PerryLink/dsh-ppap-check)** |  |
-| **[dsh-primer](https://github.com/PerryLink/dsh-primer)** |  |
-| **[dsh-protest-deadline](https://github.com/PerryLink/dsh-protest-deadline)** |  |
-| **[dsh-railway-window](https://github.com/PerryLink/dsh-railway-window)** |  |
-| **[dsh-reach](https://github.com/PerryLink/dsh-reach)** | 🧊 已冻结 — 见仓库 README |
-| **[dsh-repair-order-qc](https://github.com/PerryLink/dsh-repair-order-qc)** |  |
-| **[dsh-research-report](https://github.com/PerryLink/dsh-research-report)** |  |
-| **[dsh-review-reply-check](https://github.com/PerryLink/dsh-review-reply-check)** |  |
-| **[dsh-rulefile-check](https://github.com/PerryLink/dsh-rulefile-check)** |  |
-| **[dsh-safety-brief-check](https://github.com/PerryLink/dsh-safety-brief-check)** |  |
-| **[dsh-scaffold](https://github.com/PerryLink/dsh-scaffold)** |  |
-| **[dsh-score](https://github.com/PerryLink/dsh-score)** | 🧊 已冻结 — 见仓库 README |
-| **[dsh-security-pack](https://github.com/PerryLink/dsh-security-pack)** |  |
-| **[dsh-session-pin](https://github.com/PerryLink/dsh-session-pin)** | 🚫 已退役 — 见仓库 README |
-| **[dsh-session-sync](https://github.com/PerryLink/dsh-session-sync)** |  |
-| **[dsh-site-log-check](https://github.com/PerryLink/dsh-site-log-check)** |  |
-| **[dsh-soe-decision-check](https://github.com/PerryLink/dsh-soe-decision-check)** |  |
-| **[dsh-soilwater-check](https://github.com/PerryLink/dsh-soilwater-check)** |  |
-| **[dsh-sop-sync-check](https://github.com/PerryLink/dsh-sop-sync-check)** |  |
-| **[dsh-spc-gbt-adapter](https://github.com/PerryLink/dsh-spc-gbt-adapter)** |  |
-| **[dsh-talk](https://github.com/PerryLink/dsh-talk)** |  |
-| **[dsh-team-rooms](https://github.com/PerryLink/dsh-team-rooms)** | 🚫 已退役 — 见仓库 README |
-| **[dsh-tender-extract](https://github.com/PerryLink/dsh-tender-extract)** |  |
-| **[dsh-tender-matrix](https://github.com/PerryLink/dsh-tender-matrix)** |  |
-| **[dsh-test-drive](https://github.com/PerryLink/dsh-test-drive)** |  |
-| **[dsh-warranty-calc](https://github.com/PerryLink/dsh-warranty-calc)** |  |
-
-</details>
-
-## License
-
-[LICENSE](LICENSE)（Apache License 2.0）© 2026 dsh-fast contributors
-
-<p align="center"><sub>Apache-2.0 · 社区插件，与 DeepSeek 无关。</sub></p>
+<!-- automd:footer -->
+<!-- /automd:footer -->
