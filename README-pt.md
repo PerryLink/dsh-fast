@@ -6,7 +6,7 @@
 
 # dsh-fast
 
-Versão atual `0.2.42`.
+Versão atual `0.2.43`.
 
 **Descubra onde uma sessão desacelerou—latência, orçamento de contexto e taxa de acertos do cache em uma única tela.**
 
