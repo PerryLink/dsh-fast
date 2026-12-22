@@ -1,6 +1,6 @@
 {
   "name": "dsh-fast",
-  "version": "0.2.43",
+  "version": "0.2.44",
   "description": "Read-only performance diagnostics for DeepSeek Harness: session load timing, spill hits, compaction counts, context-injection token share, and LLM cache hit rate via /fast and fast_report, persisted in dsh_fast with async sampling off the model path.",
   "author": "dsh-fast contributors",
   "repository": {
