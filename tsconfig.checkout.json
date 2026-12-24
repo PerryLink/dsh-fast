@@ -18,6 +18,8 @@
       "@deepseek-ai/dsh-llm": ["../../../../deepseek-harness/packages/llm/llm/lib/types/index.d.ts"],
       "@deepseek-ai/dsh-session/*": ["../../../../deepseek-harness/packages/core/session/lib/types/*"],
       "@deepseek-ai/dsh-session": ["../../../../deepseek-harness/packages/core/session/lib/types/index.d.ts"],
+      "@deepseek-ai/dsh-session-data/*": ["../../../../deepseek-harness/packages/core/session-data/lib/types/*"],
+      "@deepseek-ai/dsh-session-data": ["../../../../deepseek-harness/packages/core/session-data/lib/types/index.d.ts"],
       "@deepseek-ai/dsh-session-projection/*": ["../../../../deepseek-harness/packages/session/session-projection/lib/types/*"],
       "@deepseek-ai/dsh-session-projection": ["../../../../deepseek-harness/packages/session/session-projection/lib/types/index.d.ts"],
       "@deepseek-ai/dsh-storage/*": ["../../../../deepseek-harness/packages/storage/storage/lib/types/*"],
