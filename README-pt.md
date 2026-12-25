@@ -10,7 +10,7 @@
 *Diagnóstico de desempenho somente leitura para o DeepSeek Harness: tempo de carregamento da sessão, acertos de spill, contagens de compactação, fatia de tokens de injeção de contexto e taxa de acerto de cache LLM via `/fast` e `fast_report`, persistidos em `dsh_fast` com amostragem assíncrona fora do caminho do modelo.*
 
 <!-- automd:compat -->
-DSH `>=0.3.0-rc.4 <0.4.0-0` (verificado `v0.3.0-rc.4`) · Node `>=24.9.0 <25` · Apache-2.0 · Plugin comunitário, sem afiliação com a DeepSeek · [简体中文](README.md) | [English](README-en.md) | [Español](README-es.md) | Português | [हिन्दी](README-hi.md)
+DSH `>=0.3.0-rc.4 <0.5.0-0` (verificado `v0.3.0-rc.4`) · Node `>=24.9.0 <25` · Apache-2.0 · Plugin comunitário, sem afiliação com a DeepSeek · [简体中文](README.md) | [English](README-en.md) | [Español](README-es.md) | Português | [हिन्दी](README-hi.md)
 <!-- /automd:compat -->
 
 <!-- automd:npm-downloads -->
@@ -98,7 +98,7 @@ A tabela abaixo lista as 7 configurações mais comuns. Consulte [docs/configura
 
 ## Compatibilidade
 
-- **DeepSeek Harness**: `>=0.3.0-rc.4 <0.4.0-0`.
+- **DeepSeek Harness**: `>=0.3.0-rc.4 <0.5.0-0`.
 - **Node.js**: `>=24.9.0 <25`.
 - **Cordis / Schemastery**: `@deepseek-ai/cordis ^4.0.5-alpha.1 || ~4.2.0-alpha.3`, `@deepseek-ai/schemastery ^3.18.4 || ~3.20.0-alpha.3`.
 - **JavaScript puro**: Zero addons nativos; executa em Linux, macOS e Windows.

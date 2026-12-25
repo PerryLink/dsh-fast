@@ -10,7 +10,7 @@
 *DeepSeek Harness के लिए केवल-पठन प्रदर्शन निदान: `/fast` और `fast_report` के माध्यम से सेशन लोड समय, स्पिल हिट, कॉम्पैक्शन गिनती, संदर्भ-इंजेक्शन टोकन हिस्सा और LLM कैश हिट दर, जो मॉडल पथ से बाहर एसिंक सैंपलिंग के साथ `dsh_fast` में सहेजे जाते हैं।*
 
 <!-- automd:compat -->
-DSH `>=0.3.0-rc.4 <0.4.0-0` (सत्यापित `v0.3.0-rc.4`) · Node `>=24.9.0 <25` · Apache-2.0 · सामुदायिक प्लगइन, DeepSeek से संबद्ध नहीं · [简体中文](README.md) | [English](README-en.md) | [Español](README-es.md) | [Português](README-pt.md) | हिन्दी
+DSH `>=0.3.0-rc.4 <0.5.0-0` (सत्यापित `v0.3.0-rc.4`) · Node `>=24.9.0 <25` · Apache-2.0 · सामुदायिक प्लगइन, DeepSeek से संबद्ध नहीं · [简体中文](README.md) | [English](README-en.md) | [Español](README-es.md) | [Português](README-pt.md) | हिन्दी
 <!-- /automd:compat -->
 
 <!-- automd:npm-downloads -->
@@ -98,7 +98,7 @@ dsh plugin --profile <name> add dsh-fast
 
 ## संगतता
 
-- **DeepSeek Harness**: `>=0.3.0-rc.4 <0.4.0-0`।
+- **DeepSeek Harness**: `>=0.3.0-rc.4 <0.5.0-0`।
 - **Node.js**: `>=24.9.0 <25`।
 - **Cordis / Schemastery**: `@deepseek-ai/cordis ^4.0.5-alpha.1 || ~4.2.0-alpha.3`, `@deepseek-ai/schemastery ^3.18.4 || ~3.20.0-alpha.3`।
 - **शुद्ध JavaScript**: शून्य नेटिव ऐडऑन; Linux, macOS और Windows पर चलता है।

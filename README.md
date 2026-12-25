@@ -10,7 +10,7 @@
 *Read-only performance diagnostics for DeepSeek Harness: session load timing, spill hits, compaction counts, context-injection token share, and LLM cache hit rate via `/fast` and `fast_report`, persisted in `dsh_fast` with async sampling off the model path.*
 
 <!-- automd:compat -->
-DSH `>=0.3.0-rc.4 <0.4.0-0`（已验证 `v0.3.0-rc.4`） · Node `>=24.9.0 <25` · Apache-2.0 · 社区插件，与 DeepSeek 官方无关 · 简体中文 | [English](README-en.md)
+DSH `>=0.3.0-rc.4 <0.5.0-0`（已验证 `v0.3.0-rc.4`） · Node `>=24.9.0 <25` · Apache-2.0 · 社区插件，与 DeepSeek 官方无关 · 简体中文 | [English](README-en.md)
 <!-- /automd:compat -->
 
 <!-- automd:npm-downloads -->
@@ -98,7 +98,7 @@ dsh plugin --profile <name> add dsh-fast
 
 ## 兼容性
 
-- **DeepSeek Harness**：`>=0.3.0-rc.4 <0.4.0-0`。
+- **DeepSeek Harness**：`>=0.3.0-rc.4 <0.5.0-0`。
 - **Node.js**：`>=24.9.0 <25`。
 - **Cordis / Schemastery**：`@deepseek-ai/cordis ^4.0.5-alpha.1 || ~4.2.0-alpha.3`、`@deepseek-ai/schemastery ^3.18.4 || ~3.20.0-alpha.3`。
 - **纯 JavaScript 实现**：无原生编译模块，支持 Linux、macOS 与 Windows。
