@@ -378,14 +378,20 @@ function renderHistoryText(history: { samples: readonly { at: number; snapshot: 
         }
       }),
     ]
+    const fiber = (ctx as { fiber?: { signal?: AbortSignal; task?: <T>(p: PromiseLike<T>) => PromiseLike<T> } }).fiber
+    let disposed = false
     const timer = setInterval(() => {
+      if (disposed || fiber?.signal?.aborted) return
       for (const session of collector.liveSessions()) {
         if (!collector.isDirty(session)) continue
         collector.markClean(session)
-        void persist(session)
+        const pending = persist(session)
+        if (typeof fiber?.task === 'function') fiber.task(pending)
       }
     }, resolved.snapshotIntervalMs)
+    timer.unref?.()
     return async () => {
+      disposed = true
       clearInterval(timer)
       for (const dispose of disposers.reverse()) dispose()
       await domain.close()
