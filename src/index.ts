@@ -104,7 +104,8 @@ export async function apply(ctx: Context, config: Config = {}): Promise<void> {
   // registered any more — release the freshly opened handle instead of leaking
   // it (the storage facility is single-open per name, so an unreleased handle
   // also blocks a later remount).
-  if (ctx.fiber.uid === null) {
+  const fiber = ctx.fiber as { isLive?: boolean; uid?: number | null; signal?: AbortSignal }
+  if ((typeof fiber.isLive === 'boolean' ? !fiber.isLive : fiber.uid === null) || fiber.signal?.aborted) {
     await domain.close()
     return
   }
