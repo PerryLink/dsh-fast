@@ -91,6 +91,12 @@ interface InspectorLike {
  * @param config - raw plugin config.
  */
 export async function apply(ctx: Context, config: Config = {}): Promise<void> {
+  const fiber = ctx.fiber as { isDisposed?: boolean; isLive?: boolean; uid?: number | null; signal?: AbortSignal } | undefined
+  const isFiberDead = (): boolean =>
+    fiber?.isDisposed === true ||
+    (typeof fiber?.isLive === 'boolean' ? !fiber.isLive : fiber?.uid === null) ||
+    fiber?.signal?.aborted === true
+  if (isFiberDead()) return
   const resolved = resolveConfig(config)
   const logger = ctx.logger('fast')
   if (!resolved.enabled) {
@@ -104,8 +110,7 @@ export async function apply(ctx: Context, config: Config = {}): Promise<void> {
   // registered any more — release the freshly opened handle instead of leaking
   // it (the storage facility is single-open per name, so an unreleased handle
   // also blocks a later remount).
-  const fiber = ctx.fiber as { isLive?: boolean; uid?: number | null; signal?: AbortSignal }
-  if ((typeof fiber.isLive === 'boolean' ? !fiber.isLive : fiber.uid === null) || fiber.signal?.aborted) {
+  if (isFiberDead()) {
     await domain.close()
     return
   }
@@ -261,7 +266,7 @@ function renderHistoryText(history: { samples: readonly { at: number; snapshot: 
   // /fast slash command above registers on ctx.commands).
   const fastReportTool = defineTool({
     name: 'fast_report',
-    description: 'Return the current dsh-fast performance report for the active session: session load timing, spill hits, compaction count and trigger, context-injection volume (system-prompt/tool-schema token share; AGENTS.md and skills are marked not separable on hosts that deliver them outside systemPrompt sections), LLM cache hit rate, and optimization suggestions.',
+    description: 'Return the current dsh-fast performance report for the active session: session load timing, spill hits, compaction count and trigger, context-injection volume (system-prompt/tool-schema token…',
     parameters: {},
     output: {
       schema: {
@@ -346,6 +351,7 @@ function renderHistoryText(history: { samples: readonly { at: number; snapshot: 
       },
       render: (_args, value) => [{ type: 'text', text: renderFastText(value as FastReport) }],
     },
+    isConcurrencySafe: () => true,
     async execute(_args, exec) {
       const session = exec.agent?.session
       if (session === undefined) {
@@ -362,16 +368,21 @@ function renderHistoryText(history: { samples: readonly { at: number; snapshot: 
   // apply can neither lose a registration nor leak the domain — the previous
   // shape registered all five outside any effect and had nothing to roll back.
   ctx.effect(() => {
+    const fiber = (ctx as { fiber?: { isDisposed?: boolean; signal?: AbortSignal; task?: <T>(p: PromiseLike<T>) => PromiseLike<T> } }).fiber
+    let disposed = false
     const disposers: Array<() => void> = [
       ctx.commands.register(fastCommand),
       ctx.tools.register(fastReportTool),
       ctx.on('session/created', (session: Session) => {
+        if (disposed || fiber?.isDisposed || fiber?.signal?.aborted) return
         collector.handleSessionCreated(session)
       }),
       ctx.on('session/disposed', (session: Session) => {
+        if (disposed || fiber?.isDisposed || fiber?.signal?.aborted) return
         collector.handleSessionDisposed(session)
       }),
       ctx.on('session/event', (session: Session, event: SessionEvent) => {
+        if (disposed || fiber?.isDisposed || fiber?.signal?.aborted) return
         try {
           collector.handleEvent(session, event)
         } catch (error) {
@@ -379,10 +390,8 @@ function renderHistoryText(history: { samples: readonly { at: number; snapshot: 
         }
       }),
     ]
-    const fiber = (ctx as { fiber?: { signal?: AbortSignal; task?: <T>(p: PromiseLike<T>) => PromiseLike<T> } }).fiber
-    let disposed = false
     const timer = setInterval(() => {
-      if (disposed || fiber?.signal?.aborted) return
+      if (disposed || fiber?.isDisposed || fiber?.signal?.aborted) return
       for (const session of collector.liveSessions()) {
         if (!collector.isDirty(session)) continue
         collector.markClean(session)

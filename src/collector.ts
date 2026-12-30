@@ -270,9 +270,20 @@ export class FastCollector {
           state.dirty = true
         }
         break
-      default:
-        // Unknown or plugin-owned session events: nothing to fold.
+      default: {
+        // PTC sub-tool dispatch events (`tool/ptc-dispatch` / legacy `tool/code-dispatch`)
+        // carry settled tool results inside `run_code`; check for spilled results too.
+        const rawType = (event as { type?: string }).type
+        if ((rawType === 'tool/ptc-dispatch' || rawType === 'tool/code-dispatch') && this.config.detectSpilledResults) {
+          const data = (event as { data?: { message?: unknown; result?: unknown } }).data
+          const candidate = data?.message ?? data?.result
+          if (candidate !== undefined && detectSpilledResult(candidate as never)) {
+            state.spilledResults += 1
+            state.dirty = true
+          }
+        }
         break
+      }
     }
   }
 
