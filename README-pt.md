@@ -10,7 +10,7 @@
 *Diagnóstico de desempenho somente leitura para o DeepSeek Harness: tempo de carregamento da sessão, acertos de spill, contagens de compactação, fatia de tokens de injeção de contexto e taxa de acerto de cache LLM via `/fast` e `fast_report`, persistidos em `dsh_fast` com amostragem assíncrona fora do caminho do modelo.*
 
 <!-- automd:compat -->
-DSH `>=0.4.0-rc.1 <0.5.0-0` (verificado `v0.4.0-rc.1`) · Node `>=24.9.0 <25 || >=26.13.1` · Apache-2.0 · Plugin comunitário, sem afiliação com a DeepSeek · [简体中文](README.md) | [English](README-en.md) | [Español](README-es.md) | Português | [हिन्दी](README-hi.md)
+DSH `>=0.4.0-rc.1 <0.5.0-0` (verificado `v0.4.0-rc.1`) · Node `>=24.9.0 <25 || >=26.13.1` · Apache-2.0 · Plugin comunitário, sem afiliação com a DeepSeek · [简体中文](README.md) · [English](README-en.md) · [繁體中文](README-zh-TW.md) · [日本語](README-ja.md) · [한국어](README-ko.md) · [हिन्दी](README-hi.md) · [Español](README-es.md) · **Português** · [Français](README-fr.md) · [Deutsch](README-de.md) · [Русский](README-ru.md)
 <!-- /automd:compat -->
 
 <!-- automd:npm-downloads -->

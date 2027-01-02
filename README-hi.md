@@ -10,7 +10,7 @@
 *DeepSeek Harness के लिए केवल-पठन प्रदर्शन निदान: `/fast` और `fast_report` के माध्यम से सेशन लोड समय, स्पिल हिट, कॉम्पैक्शन गिनती, संदर्भ-इंजेक्शन टोकन हिस्सा और LLM कैश हिट दर, जो मॉडल पथ से बाहर एसिंक सैंपलिंग के साथ `dsh_fast` में सहेजे जाते हैं।*
 
 <!-- automd:compat -->
-DSH `>=0.4.0-rc.1 <0.5.0-0` (सत्यापित `v0.4.0-rc.1`) · Node `>=24.9.0 <25 || >=26.13.1` · Apache-2.0 · सामुदायिक प्लगइन, DeepSeek से संबद्ध नहीं · [简体中文](README.md) | [English](README-en.md) | [Español](README-es.md) | [Português](README-pt.md) | हिन्दी
+DSH `>=0.4.0-rc.1 <0.5.0-0` (सत्यापित `v0.4.0-rc.1`) · Node `>=24.9.0 <25 || >=26.13.1` · Apache-2.0 · सामुदायिक प्लगइन, DeepSeek से संबद्ध नहीं · [简体中文](README.md) · [English](README-en.md) · [繁體中文](README-zh-TW.md) · [日本語](README-ja.md) · [한국어](README-ko.md) · **हिन्दी** · [Español](README-es.md) · [Português](README-pt.md) · [Français](README-fr.md) · [Deutsch](README-de.md) · [Русский](README-ru.md)
 <!-- /automd:compat -->
 
 <!-- automd:npm-downloads -->

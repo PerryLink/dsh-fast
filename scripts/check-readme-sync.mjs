@@ -1,8 +1,7 @@
 #!/usr/bin/env node
-// Bilingual README sync gate: the Chinese file is the source of truth.
-// README-en.md must carry the same number of `## ` sections (section
-// headings are localized by design) and the same configuration-table keys, so
-// a section or config change cannot ship without its English counterpart.
+// 11-language README sync gate: README.md (zh) is the source of truth.
+// All 11 READMEs must carry the same number of `## ` sections, the install
+// command, and the same configuration-table keys in order.
 import { readFileSync, existsSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -11,20 +10,28 @@ const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)))
 const LANGUAGES = [
   ['README.md', 'zh'],
   ['README-en.md', 'en'],
+  ['README-zh-TW.md', 'zh-TW'],
+  ['README-ja.md', 'ja'],
+  ['README-ko.md', 'ko'],
+  ['README-hi.md', 'hi'],
   ['README-es.md', 'es'],
   ['README-pt.md', 'pt'],
-  ['README-hi.md', 'hi'],
+  ['README-fr.md', 'fr'],
+  ['README-de.md', 'de'],
+  ['README-ru.md', 'ru'],
 ]
+
+const INSTALL_CMD = 'dsh plugin --profile <name> add dsh-fast'
 
 const sectionCountOf = (text) => text.split(/\r?\n/u)
   .filter(line => /^##\s+.+$/u.test(line))
   .length
 
-// Configuration-table keys: every backticked first cell of every row under the
-// localized "Configuration" section (until the next `## ` heading).
+const CONFIG_HEADING = /^##\s+(?:Configuration|配置|設定|構成|설정|Configuración|Configuração|कॉन्फ़िगरेशन|Konfiguration|Конфигурация)\s*$/u
+
 const configKeysOf = (text) => {
   const lines = text.split(/\r?\n/u)
-  const start = lines.findIndex(line => /^##\s+(?:Configuration|配置|Configuración|Configuração|कॉन्फ़िगरेशन)\s*$/u.test(line))
+  const start = lines.findIndex(line => CONFIG_HEADING.test(line))
   if (start === -1) return []
   const end = lines.findIndex((line, index) => index > start && line.startsWith('## '))
   const section = lines.slice(start, end === -1 ? undefined : end)
@@ -59,6 +66,9 @@ for (const [file, label] of LANGUAGES) {
     continue
   }
   const text = readFileSync(filePath, 'utf8')
+  if (!text.includes(INSTALL_CMD)) {
+    failures.push(`${file}: missing install command "${INSTALL_CMD}"`)
+  }
   const sections = sectionCountOf(text)
   if (sections !== refSections) {
     failures.push(`${file}: ${sections} sections, expected ${refSections}`)
@@ -80,4 +90,4 @@ if (failures.length > 0) {
   for (const failure of failures) console.error(`  - ${failure}`)
   process.exit(1)
 }
-console.log(`readme-sync: all ${LANGUAGES.length} READMEs share section structure and config keys`)
+console.log(`readme-sync: all ${LANGUAGES.length} READMEs share ${refSections} sections, install command, and ${refKeys.length} config keys`)
